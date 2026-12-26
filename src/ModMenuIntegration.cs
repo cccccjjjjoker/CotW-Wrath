@@ -60,7 +60,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 var api = new Api(assembly);
                 var title = Text("title", "Call of the Wild - Wrath Prototype");
                 var description = Text("description",
-                    "超凡之弦与原创内容。此页只保留通用法术书识别开关；修改后需重启游戏生效。");
+                    "超凡之弦与原创内容。包含通用法术书识别开关（需重启生效）与全局多射线自动切换目标开关（立即生效）。");
                 var builder = api.New.Invoke(null, new object[] { Root, title });
                 api.SetMod.Invoke(builder, new object[] { mod, true, false });
                 api.SetName.Invoke(builder, new object[] { title });
@@ -74,6 +74,15 @@ namespace CallOfTheWild.Wrath.Prototype
                 });
                 api.OnValueChanged.Invoke(toggle, new object[] { (Action<bool>)SpellbookRecognitionSettings.Set });
                 api.AddToggle.Invoke(builder, new[] { toggle });
+
+                var rayRetargetToggle = api.NewToggle.Invoke(null, new object[] {
+                    Root + ".ray-auto-retarget",
+                    RayAutoRetargetSettings.Enabled,
+                    Text("ray-auto-retarget",
+                        "全局多射线自动切换目标：施放多弹道射线法术时，若当前目标在齐射途中死亡，后续射线会自动切换至射程内最近的存活敌人。自动跳过 Ebon's Content Mod 已接管的法术（无冲突）。修改后立即生效。")
+                });
+                api.OnValueChanged.Invoke(rayRetargetToggle, new object[] { (Action<bool>)RayAutoRetargetSettings.Set });
+                api.AddToggle.Invoke(builder, new[] { rayRetargetToggle });
 
                 api.AddSettings.Invoke(null, new[] { builder });
                 Notify(log, "Registered: ModMenu settings (ModMenu " + assembly.GetName().Version + ")");

@@ -322,11 +322,7 @@ namespace CallOfTheWild.Wrath.Prototype
             foreach (var component in kept)
                 Retarget(component, template.Spellbook, book);
             clone.ComponentsArray = kept
-                .Concat(new BlueprintComponent[] {
-                    new SpellbookOwnedPrerequisite { name = "SpellbookOwned",
-                        Book = Ref<BlueprintSpellbookReference>(book),
-                        MinSpellLevel = minSpellLevel }
-                }).ToArray();
+                .Concat(BuildPrerequisites(cls, book, minSpellLevel)).ToArray();
             clone.OnEnable();
             cache.AddCachedBlueprint(clone.AssetGuid, clone);
             return clone;
@@ -342,6 +338,42 @@ namespace CallOfTheWild.Wrath.Prototype
                     maxReq = pcs.RequiredSpellLevel;
             }
             return maxReq;
+        }
+
+        private static BlueprintComponent[] BuildPrerequisites(BlueprintCharacterClass cls, BlueprintSpellbook book, int minSpellLevel)
+        {
+            if (minSpellLevel > 0 && cls != null)
+            {
+                var levelReq = new PrerequisiteClassSpellLevel
+                {
+                    name = "SpellbookRecognitionClassSpellLevel",
+                    Group = Prerequisite.GroupType.All,
+                    RequiredSpellLevel = minSpellLevel
+                };
+                Set(levelReq, "m_CharacterClass", Ref<BlueprintCharacterClassReference>(cls));
+                return new BlueprintComponent[]
+                {
+                    new SpellbookOwnedPrerequisite
+                    {
+                        name = "SpellbookOwned",
+                        Group = Prerequisite.GroupType.All,
+                        Book = Ref<BlueprintSpellbookReference>(book),
+                        MinSpellLevel = 0
+                    },
+                    levelReq
+                };
+            }
+
+            return new BlueprintComponent[]
+            {
+                new SpellbookOwnedPrerequisite
+                {
+                    name = "SpellbookOwned",
+                    Group = Prerequisite.GroupType.All,
+                    Book = Ref<BlueprintSpellbookReference>(book),
+                    MinSpellLevel = minSpellLevel
+                }
+            };
         }
 
         private static BlueprintProgression ProgressionVariant(BlueprintsCache cache, PsychicAssets f,
@@ -375,11 +407,7 @@ namespace CallOfTheWild.Wrath.Prototype
             foreach (var component in kept)
                 Retarget(component, templateBook, book);
             clone.ComponentsArray = kept
-                .Concat(new BlueprintComponent[] {
-                    new SpellbookOwnedPrerequisite { name = "SpellbookOwned",
-                        Book = Ref<BlueprintSpellbookReference>(book),
-                        MinSpellLevel = minSpellLevel }
-                }).ToArray();
+                .Concat(BuildPrerequisites(cls, book, minSpellLevel)).ToArray();
             // The same level-up feature is referenced from every LevelEntry, so
             // clone it once per source GUID and reuse that instance. Each clone
             // must also be published: a progression referencing an unpublished
@@ -493,11 +521,7 @@ namespace CallOfTheWild.Wrath.Prototype
             foreach (var component in kept)
                 Retarget(component, templateBook, book);
             clone.ComponentsArray = kept
-                .Concat(new BlueprintComponent[] {
-                    new SpellbookOwnedPrerequisite { name = "SpellbookOwned",
-                        Book = Ref<BlueprintSpellbookReference>(book),
-                        MinSpellLevel = minSpellLevel }
-                }).ToArray();
+                .Concat(BuildPrerequisites(cls, book, minSpellLevel)).ToArray();
             clone.OnEnable();
             cache.AddCachedBlueprint(clone.AssetGuid, clone);
             return clone;

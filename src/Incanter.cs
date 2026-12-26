@@ -72,6 +72,7 @@ namespace CallOfTheWild.Wrath.Prototype
 
         internal static BlueprintCharacterClass Class { get; private set; }
         internal static BlueprintFeature DestructionSpecFeature { get; private set; }
+        internal static BlueprintFeature BloodlineSpecProg { get; private set; }
         internal static BlueprintBuff PenetratingBlastBuff { get; private set; }
         internal static BlueprintAbilityResource PenetratingBlastResource { get; private set; }
         internal static BlueprintFeatureSelection DomainSpecSelection { get; private set; }
@@ -85,7 +86,120 @@ namespace CallOfTheWild.Wrath.Prototype
         private static readonly HashSet<BlueprintGuid> AdaptedDomains = new HashSet<BlueprintGuid>();
         private static readonly Dictionary<BlueprintGuid, int> SpecCosts = new Dictionary<BlueprintGuid, int>();
 
+        internal static readonly HashSet<BlueprintGuid> BloodlinePowerResources = new HashSet<BlueprintGuid>();
+        internal static readonly HashSet<BlueprintGuid> BloodlinePowerAbilities = new HashSet<BlueprintGuid>();
+        internal static readonly HashSet<BlueprintGuid> BloodlinePowerBlueprints = new HashSet<BlueprintGuid>();
+
         private static readonly int[] BonusFeatLevels = { 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20 };
+
+        internal static bool HasBloodlineSpec(UnitDescriptor unit)
+            => unit != null && BloodlineSpecProg != null && unit.HasFact(BloodlineSpecProg);
+
+        internal static void CollectBloodlinePowerAssets(IEnumerable<BlueprintFeatureBase> roots)
+        {
+            if (roots == null) return;
+            var queue = new Queue<SimpleBlueprint>();
+            var visited = new HashSet<BlueprintGuid>();
+
+            void Enqueue(SimpleBlueprint bp)
+            {
+                if (bp != null && visited.Add(bp.AssetGuid))
+                    queue.Enqueue(bp);
+            }
+
+            foreach (var r in roots)
+                Enqueue(r);
+
+            while (queue.Count > 0)
+            {
+                var bp = queue.Dequeue();
+                BloodlinePowerBlueprints.Add(bp.AssetGuid);
+
+                if (bp is BlueprintAbilityResource res)
+                {
+                    BloodlinePowerResources.Add(res.AssetGuid);
+                    continue;
+                }
+
+                if (bp is BlueprintAbility ab)
+                {
+                    BloodlinePowerAbilities.Add(ab.AssetGuid);
+                    var variantsComp = ab.GetComponent<AbilityVariants>();
+                    if (variantsComp?.Variants != null)
+                        foreach (var v in variantsComp.Variants)
+                            Enqueue(v);
+                }
+
+                if (bp is BlueprintActivatableAbility act && act.Buff != null)
+                    Enqueue(act.Buff);
+
+                if (bp is BlueprintProgression prog && prog.LevelEntries != null)
+                {
+                    foreach (var le in prog.LevelEntries)
+                        if (le?.Features != null)
+                            foreach (var feat in le.Features)
+                                Enqueue(feat);
+                }
+
+                if (!(bp is BlueprintScriptableObject bso) || bso.ComponentsArray == null) continue;
+
+                foreach (var c in bso.ComponentsArray)
+                {
+                    if (c == null) continue;
+                    if (c is AddFacts af)
+                    {
+                        foreach (var fact in af.Facts)
+                            Enqueue(fact);
+                    }
+                    else if (c is AddAbilityResources aar && aar.Resource != null)
+                    {
+                        BloodlinePowerResources.Add(aar.Resource.AssetGuid);
+                    }
+                    else if (c is AbilityResourceLogic arl && arl.RequiredResource != null)
+                    {
+                        BloodlinePowerResources.Add(arl.RequiredResource.AssetGuid);
+                    }
+                    else if (c is ActivatableAbilityResourceLogic actrl && actrl.RequiredResource != null)
+                    {
+                        BloodlinePowerResources.Add(actrl.RequiredResource.AssetGuid);
+                    }
+                    else if (c is AddFeatureOnClassLevel afocl && afocl.Feature != null)
+                    {
+                        Enqueue(afocl.Feature);
+                    }
+                    else if (c is AddFeatureIfHasFact afihf && afihf.Feature != null)
+                    {
+                        Enqueue(afihf.Feature);
+                    }
+                    else if (c is AbilityEffectRunAction aera && aera.Actions?.Actions != null)
+                    {
+                        foreach (var action in aera.Actions.Actions)
+                            ScanActionForBuffs(action, Enqueue);
+                    }
+                }
+            }
+        }
+
+        private static void ScanActionForBuffs(Kingmaker.ElementsSystem.GameAction action, Action<SimpleBlueprint> enqueue)
+        {
+            if (action == null) return;
+            if (action is Kingmaker.UnitLogic.Mechanics.Actions.ContextActionApplyBuff apply && apply.Buff != null)
+                enqueue(apply.Buff);
+            else if (action is Kingmaker.UnitLogic.Mechanics.Actions.ContextActionConditionalSaved saved)
+            {
+                if (saved.Succeed?.Actions != null)
+                    foreach (var a in saved.Succeed.Actions) ScanActionForBuffs(a, enqueue);
+                if (saved.Failed?.Actions != null)
+                    foreach (var a in saved.Failed.Actions) ScanActionForBuffs(a, enqueue);
+            }
+            else if (action is Kingmaker.Designers.EventConditionActionSystem.Actions.Conditional cond)
+            {
+                if (cond.IfTrue?.Actions != null)
+                    foreach (var a in cond.IfTrue.Actions) ScanActionForBuffs(a, enqueue);
+                if (cond.IfFalse?.Actions != null)
+                    foreach (var a in cond.IfFalse.Actions) ScanActionForBuffs(a, enqueue);
+            }
+        }
 
         private static LevelEntry Entry(int level, params BlueprintFeatureBase[] features)
         {
@@ -127,6 +241,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 Class = existingClass;
                 SpheresRules.RegisterClass(Class, SphereTier.High);
                 DestructionSpecFeature = cache.Load(Id(T("SpecDestruction"))) as BlueprintFeature;
+                BloodlineSpecProg = cache.Load(Id(T("SpecBloodlineProg"))) as BlueprintFeature;
                 DomainSpecSelection = cache.Load(Id(T("SpecDomainSelection"))) as BlueprintFeatureSelection;
                 BloodlineSpecSelection = cache.Load(Id(T("SpecBloodlineSelection"))) as BlueprintFeatureSelection;
                 MysterySpecSelection = cache.Load(Id(T("SpecMysterySelection"))) as BlueprintFeatureSelection;
@@ -134,6 +249,8 @@ namespace CallOfTheWild.Wrath.Prototype
                 DestructionSpecBonusTalentSelection = cache.Load(Id(T("SpecDestructionBonusTalentSelection"))) as BlueprintFeatureSelection;
                 BonusFeatSelection = cache.Load(Id(T("BonusFeatSelection"))) as BlueprintFeatureSelection;
                 SkippedBonusFeatMarker = cache.Load(Id(T("BonusFeatSkipped"))) as BlueprintFeature;
+                if (BloodlineSpecSelection?.AllFeatures != null)
+                    CollectBloodlinePowerAssets(BloodlineSpecSelection.AllFeatures);
                 Contemplative.ReconcileDomainsFor(cache, Class, AdaptedDomains, DomainSpecSelection);
                 return;
             }
@@ -399,6 +516,8 @@ namespace CallOfTheWild.Wrath.Prototype
             {
                 var token = T("Bloodline_" + feat.AssetGuid.ToString());
                 var cloned = f.Clone(feat, token, feat.Name ?? "术士血统", desc);
+                var nativeBloodlineName = Get(feat, "m_DisplayName");
+                if (nativeBloodlineName != null) Set(cloned, "m_DisplayName", nativeBloodlineName);
                 var byLevel = new Dictionary<int, List<BlueprintFeatureBase>>();
                 void AddAt(int lvl, BlueprintFeatureBase bp)
                 {
@@ -412,20 +531,42 @@ namespace CallOfTheWild.Wrath.Prototype
                         list.Add(bp);
                 }
 
+                static bool IsWrappedPowerChoice(BlueprintFeatureBase bp, out BlueprintFeatureSelection sel)
+                {
+                    if (bp is BlueprintFeatureSelection s
+                        && s.name != null
+                        && s.name.StartsWith("CotWWrathPsychicBloodlinePowerChoice", StringComparison.Ordinal)
+                        && s.name.EndsWith("01446", StringComparison.Ordinal))
+                    {
+                        sel = s;
+                        return true;
+                    }
+                    sel = null;
+                    return false;
+                }
+
+                static bool IsOriginalGrowth(BlueprintFeatureBase bp, out BlueprintProgression branch)
+                {
+                    if (bp is BlueprintProgression p
+                        && p.name != null
+                        && p.name.StartsWith("CotWWrathPsychicBloodlineOriginalGrowth", StringComparison.Ordinal))
+                    {
+                        branch = p;
+                        return true;
+                    }
+                    branch = null;
+                    return false;
+                }
+
                 foreach (var le in feat.LevelEntries)
                 {
                     foreach (var x in le.Features)
                     {
                         if (x == null) continue;
-                        if (x is BlueprintFeatureSelection sel
-                            && sel.name != null
-                            && sel.name.StartsWith("BloodlinePowerChoice", StringComparison.Ordinal)
-                            && sel.name.EndsWith("01446", StringComparison.Ordinal))
+                        if (IsWrappedPowerChoice(x, out var sel))
                         {
                             var original = sel.AllFeatures.FirstOrDefault();
-                            if (original is BlueprintProgression branch
-                                && branch.name != null
-                                && branch.name.StartsWith("BloodlineOriginalGrowth", StringComparison.Ordinal))
+                            if (IsOriginalGrowth(original, out var branch))
                             {
                                 foreach (var ble in branch.LevelEntries)
                                     foreach (var bf in ble.Features)
@@ -455,15 +596,10 @@ namespace CallOfTheWild.Wrath.Prototype
                 var keptSet = new HashSet<BlueprintFeatureBase>(cloned.LevelEntries.SelectMany(le => le.Features));
                 IEnumerable<BlueprintFeatureBase> UnwrapForUI(BlueprintFeatureBase bp)
                 {
-                    if (bp is BlueprintFeatureSelection sel
-                        && sel.name != null
-                        && sel.name.StartsWith("BloodlinePowerChoice", StringComparison.Ordinal)
-                        && sel.name.EndsWith("01446", StringComparison.Ordinal))
+                    if (IsWrappedPowerChoice(bp, out var sel))
                     {
                         var original = sel.AllFeatures.FirstOrDefault();
-                        if (original is BlueprintProgression branch
-                            && branch.name != null
-                            && branch.name.StartsWith("BloodlineOriginalGrowth", StringComparison.Ordinal))
+                        if (IsOriginalGrowth(original, out var branch))
                             return branch.LevelEntries.SelectMany(ble => ble.Features).Where(keptSet.Contains);
                         return original != null && keptSet.Contains(original) ? new[] { original } : Array.Empty<BlueprintFeatureBase>();
                     }
@@ -520,6 +656,8 @@ namespace CallOfTheWild.Wrath.Prototype
             }, T("SpecBloodlineProg"), "咒术专精：术士血统（2 点）", desc);
             Set(prog, "m_Classes", new[] { new BlueprintProgression.ClassWithLevel { m_Class = Ref<BlueprintCharacterClassReference>(Class) } });
             if (sourceSelection.Icon != null) Set(prog, "m_Icon", sourceSelection.Icon);
+            BloodlineSpecProg = prog;
+            CollectBloodlinePowerAssets(adaptedBloodlines.Select(r => r?.Get()).Where(x => x != null));
             return prog;
         }
 
@@ -630,6 +768,11 @@ namespace CallOfTheWild.Wrath.Prototype
             {
                 var token = T("Mystery_" + m.AssetGuid.ToString());
                 var cloned = f.Clone(m, token, m.Name ?? "先知秘示域", desc);
+                // Preserve donor LocalizedString so external/QL localization stays live instead of freezing early text
+                var nativeMysteryName = Get(m, "m_DisplayName");
+                if (nativeMysteryName != null) Set(cloned, "m_DisplayName", nativeMysteryName);
+                var nativeMysteryDesc = Get(m, "m_Description");
+                if (nativeMysteryDesc != null) Set(cloned, "m_Description", nativeMysteryDesc);
                 cloned.ComponentsArray = (cloned.ComponentsArray ?? Array.Empty<BlueprintComponent>())
                     .Where(c => !(c is AddKnownSpell) && !(c is AddFeatureOnClassLevel))
                     .ToArray();
@@ -641,7 +784,8 @@ namespace CallOfTheWild.Wrath.Prototype
             MysterySpecSelection.Ranks = 1;
             MysterySpecSelection.Obligatory = true;
             MysterySpecSelection.IsClassFeature = true;
-            MysterySpecSelection.Group = FeatureGroup.None;
+            // Use FeatureGroup.OracleMystery so SelectFeature.CalculatePriority orders Mystery (Path) BEFORE Revelation (Features)
+            MysterySpecSelection.Group = FeatureGroup.OracleMystery;
             MysterySpecSelection.Groups = Array.Empty<FeatureGroup>();
             MysterySpecSelection.ComponentsArray = Array.Empty<BlueprintComponent>();
             Set(MysterySpecSelection, "m_AllFeatures", mysteryRefs.ToArray());
@@ -662,6 +806,11 @@ namespace CallOfTheWild.Wrath.Prototype
                 // Allow Incanter levels & cloned mysteries in ContextRankConfig / PrerequisiteClassLevel / PrerequisiteFeaturesFromList
                 var token = T("Rev_" + rev.AssetGuid.ToString());
                 var cloned = f.Clone(rev, token, rev.Name ?? "先知启示", rev.Description ?? desc);
+                // Preserve donor LocalizedString so external/QL localization stays live instead of freezing early text
+                var nativeRevName = Get(rev, "m_DisplayName");
+                if (nativeRevName != null) Set(cloned, "m_DisplayName", nativeRevName);
+                var nativeRevDesc = Get(rev, "m_Description");
+                if (nativeRevDesc != null) Set(cloned, "m_Description", nativeRevDesc);
                 var updatedComps = new List<BlueprintComponent>();
                 foreach (var c in cloned.ComponentsArray ?? Array.Empty<BlueprintComponent>())
                 {
@@ -689,12 +838,25 @@ namespace CallOfTheWild.Wrath.Prototype
                     }
                     if (c is PrerequisiteFeature pf)
                     {
-                        var copy = (PrerequisiteFeature)CopyData(pf);
-                        if (pf.Feature != null && mysteryMap.TryGetValue(pf.Feature.AssetGuid, out var mappedMystery))
+                        var pfRef = Get(pf, "m_Feature") as BlueprintFeatureReference;
+                        if (pfRef != null && mysteryMap.TryGetValue(pfRef.Guid, out var mappedMystery))
                         {
-                            Set(copy, "m_Feature", Ref<BlueprintFeatureReference>(mappedMystery));
+                            // Allow both original Oracle mystery and Incanter's cloned mystery
+                            var listPrereq = new PrerequisiteFeaturesFromList
+                            {
+                                name = (pf.name ?? "IncanterRevMystery") + "_List",
+                                Amount = 1,
+                                Group = pf.Group,
+                                CheckInProgression = pf.CheckInProgression,
+                                HideInUI = pf.HideInUI
+                            };
+                            Set(listPrereq, "m_Features", new[] { (BlueprintFeatureReference)CopyData(pfRef), Ref<BlueprintFeatureReference>(mappedMystery) });
+                            updatedComps.Add(listPrereq);
                         }
-                        updatedComps.Add(copy);
+                        else
+                        {
+                            updatedComps.Add((PrerequisiteFeature)CopyData(pf));
+                        }
                         continue;
                     }
                     if (c is PrerequisiteFeaturesFromList pfl)
@@ -707,7 +869,7 @@ namespace CallOfTheWild.Wrath.Prototype
                             if (r != null && mysteryMap.TryGetValue(r.Guid, out var mappedMystery))
                                 expanded.Add(Ref<BlueprintFeatureReference>(mappedMystery));
                         }
-                        Set(copy, "m_Features", expanded.GroupBy(x => x.Guid).Select(g => g.First()).ToArray());
+                        Set(copy, "m_Features", expanded.Where(x => x != null).GroupBy(x => x.Guid).Select(g => g.First()).ToArray());
                         updatedComps.Add(copy);
                         continue;
                     }
@@ -1013,6 +1175,114 @@ namespace CallOfTheWild.Wrath.Prototype
                 return false;
             }
             return true;
+        }
+    }
+
+    [HarmonyPatch(typeof(BlueprintAbilityResource), nameof(BlueprintAbilityResource.GetMaxAmount))]
+    internal static class IncanterBloodlineResourceAmountPatch
+    {
+        private static readonly System.Reflection.FieldInfo MaxAmountField = AccessTools.Field(typeof(BlueprintAbilityResource), "m_MaxAmount");
+        private static readonly System.Reflection.FieldInfo IncreasedByStatField = AccessTools.Field(MaxAmountField?.FieldType, "IncreasedByStat");
+        private static readonly System.Reflection.FieldInfo ResourceBonusStatField = AccessTools.Field(MaxAmountField?.FieldType, "ResourceBonusStat");
+
+        private static void Postfix(BlueprintAbilityResource __instance, UnitDescriptor unit, ref int __result)
+        {
+            if (__instance == null || unit == null) return;
+            if (!Incanter.HasBloodlineSpec(unit)) return;
+            if (!Incanter.BloodlinePowerResources.Contains(__instance.AssetGuid)) return;
+            if (MaxAmountField == null || IncreasedByStatField == null || ResourceBonusStatField == null) return;
+
+            var maxAmt = MaxAmountField.GetValue(__instance);
+            if (maxAmt == null) return;
+            if (!(bool)IncreasedByStatField.GetValue(maxAmt)) return;
+            if ((StatType)ResourceBonusStatField.GetValue(maxAmt) != StatType.Charisma) return;
+
+            var camStat = SpheresRules.GetCastingAbility(unit);
+            if (camStat == StatType.Charisma) return;
+            var cha = unit.Stats?.GetStat(StatType.Charisma) as ModifiableValueAttributeStat;
+            var cam = unit.Stats?.GetStat(camStat) as ModifiableValueAttributeStat;
+            if (cha == null || cam == null) return;
+
+            int diff = cam.BonusWithoutTemp - cha.BonusWithoutTemp;
+            if (diff > 0)
+                __result += diff;
+        }
+    }
+
+    [HarmonyPatch(typeof(RuleCalculateAbilityParams), nameof(RuleCalculateAbilityParams.OnTrigger))]
+    internal static class IncanterBloodlineAbilityParamsPatch
+    {
+        private static void Prefix(RuleCalculateAbilityParams __instance)
+        {
+            var unit = __instance?.Initiator?.Descriptor;
+            if (unit == null || !Incanter.HasBloodlineSpec(unit)) return;
+
+            var spell = __instance.Spell;
+            if (spell == null || !Incanter.BloodlinePowerAbilities.Contains(spell.AssetGuid)) return;
+
+            if (__instance.ReplaceStat.HasValue && __instance.ReplaceStat.Value != StatType.Charisma) return;
+
+            var camStat = SpheresRules.GetCastingAbility(unit);
+            if (camStat == StatType.Charisma) return;
+            var cha = unit.Stats?.GetStat(StatType.Charisma) as ModifiableValueAttributeStat;
+            var cam = unit.Stats?.GetStat(camStat) as ModifiableValueAttributeStat;
+            if (cha == null || cam == null) return;
+
+            if (cam.Bonus > cha.Bonus)
+                __instance.ReplaceStat = camStat;
+        }
+    }
+
+    [HarmonyPatch(typeof(ContextRankConfig), "GetBaseValue")]
+    internal static class IncanterBloodlineContextRankPatch
+    {
+        private static readonly BlueprintGuid SorcererGuid = BlueprintGuid.Parse("b3a505fb61437dc4097f43c3f8f9a4cf");
+        private static readonly System.Reflection.FieldInfo BaseValueTypeField = AccessTools.Field(typeof(ContextRankConfig), "m_BaseValueType");
+        private static readonly System.Reflection.FieldInfo StatField = AccessTools.Field(typeof(ContextRankConfig), "m_Stat");
+        private static readonly System.Reflection.FieldInfo SpecificModifierField = AccessTools.Field(typeof(ContextRankConfig), "m_SpecificModifier");
+        private static readonly System.Reflection.FieldInfo ClassField = AccessTools.Field(typeof(ContextRankConfig), "m_Class");
+        private static readonly System.Reflection.FieldInfo ExceptClassesField = AccessTools.Field(typeof(ContextRankConfig), "m_ExceptClasses");
+
+        private static void Postfix(ContextRankConfig __instance, MechanicsContext context, ref int __result)
+        {
+            var unit = context?.MaybeCaster?.Descriptor;
+            if (unit == null || Incanter.Class == null || !Incanter.HasBloodlineSpec(unit)) return;
+
+            bool isBloodline = (__instance.OwnerBlueprint != null && Incanter.BloodlinePowerBlueprints.Contains(__instance.OwnerBlueprint.AssetGuid))
+                || (context.AssociatedBlueprint != null && Incanter.BloodlinePowerBlueprints.Contains(context.AssociatedBlueprint.AssetGuid))
+                || (context.SourceAbility != null && Incanter.BloodlinePowerAbilities.Contains(context.SourceAbility.AssetGuid));
+            if (!isBloodline) return;
+
+            if (BaseValueTypeField == null) return;
+            var baseType = (ContextRankBaseValueType)BaseValueTypeField.GetValue(__instance);
+
+            if (baseType == ContextRankBaseValueType.StatBonus)
+            {
+                if (StatField == null || (StatType)StatField.GetValue(__instance) != StatType.Charisma) return;
+                var camStat = SpheresRules.GetCastingAbility(unit);
+                if (camStat == StatType.Charisma) return;
+
+                var cam = unit.Stats?.GetStat(camStat);
+                if (cam == null) return;
+                var modDesc = SpecificModifierField != null ? (ModifierDescriptor)SpecificModifierField.GetValue(__instance) : ModifierDescriptor.None;
+                int camVal = modDesc != ModifierDescriptor.None
+                    ? cam.GetDescriptorBonus(modDesc)
+                    : ((cam as ModifiableValueAttributeStat)?.Bonus ?? 0);
+                if (camVal > __result)
+                    __result = camVal;
+            }
+            else if (baseType == ContextRankBaseValueType.ClassLevel)
+            {
+                if (ClassField == null) return;
+                bool except = ExceptClassesField != null && (bool)ExceptClassesField.GetValue(__instance);
+                if (except) return;
+                var classes = ClassField.GetValue(__instance) as BlueprintCharacterClassReference[];
+                if (classes == null) return;
+                bool hasSorc = classes.Any(r => r != null && r.Guid == SorcererGuid);
+                bool hasInc = classes.Any(r => r != null && r.Guid == Incanter.Class.AssetGuid);
+                if (hasSorc && !hasInc)
+                    __result += unit.Progression.GetClassLevel(Incanter.Class);
+            }
         }
     }
 }

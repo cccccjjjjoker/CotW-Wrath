@@ -18,18 +18,21 @@ using Kingmaker.Blueprints.Facts;
 using Kingmaker.Blueprints.Items.Ecnchantments;
 using Kingmaker.Blueprints.Items.Equipment;
 using Kingmaker.Blueprints.JsonSystem;
+using Kingmaker.Controllers.Units;
 using Kingmaker.Designers;
 using Kingmaker.Designers.Mechanics.Facts;
 using Kingmaker.EntitySystem;
 using Kingmaker.EntitySystem.Entities;
 using Kingmaker.EntitySystem.Stats;
 using Kingmaker.Enums;
+using Kingmaker.Enums.Damage;
 using Kingmaker.Items;
 using Kingmaker.Items.Slots;
 using Kingmaker.PubSubSystem;
 using Kingmaker.ResourceLinks;
 using Kingmaker.RuleSystem;
 using Kingmaker.RuleSystem.Rules;
+using Kingmaker.RuleSystem.Rules.Damage;
 using Kingmaker.UnitLogic;
 using Kingmaker.UnitLogic.Abilities;
 using Kingmaker.UnitLogic.Abilities.Blueprints;
@@ -42,6 +45,7 @@ using Kingmaker.UnitLogic.Commands.Base;
 using Kingmaker.UnitLogic.FactLogic;
 using Kingmaker.UnitLogic.Mechanics;
 using Kingmaker.UnitLogic.Mechanics.Actions;
+using Kingmaker.UnitLogic.Mechanics.Components;
 using Kingmaker.UnitLogic.Parts;
 using Kingmaker.Utility;
 using Kingmaker.ElementsSystem;
@@ -54,7 +58,7 @@ using static CallOfTheWild.Wrath.Prototype.PsychicAssets;
 
 namespace CallOfTheWild.Wrath.Prototype
 {
-    internal static class SphereEnhancement
+    internal static partial class SphereEnhancement
     {
         internal const string ModuleName = "Spheres of Power: Enhancement Sphere";
         internal const int CustomSlotsCount = 8;
@@ -70,6 +74,46 @@ namespace CallOfTheWild.Wrath.Prototype
         private const string FoxsCunningId = "ae4d3ad6a8fda1542acf2e9bbc13d113";
         private const string OwlsWisdomId = "f0455c9295b53904f9e02fc571dd2ce1";
         private const string EaglesSplendorId = "446f7bf201dc1934f96ac0a26e324803";
+
+        private const string CorrosiveEnchantId = "633b38ff1d11de64a91d490c683ab1c8";
+        private const string FlamingEnchantId = "30f90becaaac51f41bf56641966c4121";
+        private const string FrostEnchantId = "421e54078b7719d40915ce0672511d0b";
+        private const string ShockEnchantId = "7bda5277d36ad114f9f9fd21d0dab658";
+        private const string ViciousEnchantId = "a1455a289da208144981e4b1ef92cc56";
+        private const string KeenEnchantId = "102a9c8c9b7a75e4fb5844e79deaf4c0";
+        private const string NativeBleedBuffId = "75039846c3d85d940aa96c249b97e562";
+
+        // Additional icon & FX donors for new talents
+        private const string ArcaneWeaponFlamingChoiceId = "05b7cbe45b1444a4f8bf4570fb2c0208";
+        private const string ArcaneWeaponFrostChoiceId = "b338e43a8f81a2f43a73a4ae676353a5";
+        private const string ArcaneWeaponShockChoiceId = "a3a9e9a2f909cd74e9aee7788a7ec0c6";
+        private const string ArcaneWeaponUnholyChoiceId = "561803a819460f34ea1fe079edabecce";
+        private const string ArcaneWeaponKeenChoiceId = "24fe1f546e07987418557837b0e0f8f5";
+        private const string ArcaneWeaponFlamingBuffId = "32e17840df49fbd48b835d080f5673a4";
+        private const string ArcaneWeaponFrostBuffId = "39f8c2ca61fa4bb419b13813001125ce";
+        private const string ArcaneWeaponShockBuffId = "5b76e44a1ed84704e858c38e7e97e7f2";
+        private const string ArcaneWeaponUnholyBuffId = "9140db37a973e6543b5906d6da5780f7";
+        private const string ArcaneWeaponKeenBuffId = "49083bf0cdd00ec4dacbffb4be26e69a";
+        private const string LawDomainBaseAbilityId = "a970537ea2da20e42ae709c0bb8f793f";
+        private const string TrueStrikeId = "2c38da66e5a599347ac95b3294acbe00";
+        private const string RestorationGreaterId = "fafd77c6bfa85c04ba31fdc1c962c914";
+        private const string CombatReflexesId = "0f8939ae6f220984e8fb568abbdfba95";
+        private const string AcidArrowId = "9a46dfd390f943647ab4395fc997936d";
+        private const string SorcerousClawsCorrosiveId = "3774c1b6f27247cca0871bd1c2642349";
+        private const string BestowCurseId = "989ab5c44240907489aba0a8568d0603";
+        private const string StunningBarrierId = "a5ec7892fb1c2f74598b3a82f3fd679f";
+        private const string SkillFocusSelectionId = "c9629ef9eebb88b479b2fbc5e836656a";
+        private const string SkillFocusAthleticsId = "9db907332bdaec1468cff3a99efef5b4";      // Physique
+        private const string SkillFocusMobilityId = "52dd89af385466c499338b7297896ded";       // Acrobatics
+        private const string SkillFocusThieveryId = "7feda1b98f0c169418aa9af78a85953b";
+        private const string SkillFocusStealthId = "3a8d34905eae4a74892aae37df3352b9";
+        private const string SkillFocusKnowledgeArcanaId = "cad1b9175e8c0e64583432a22134d33c";
+        private const string SkillFocusKnowledgeWorldId = "611e863120c0f9a4cab2d099f1eb20b4";
+        private const string SkillFocusLoreNatureId = "6507d2da389ed55448e0e1e5b871c013";
+        private const string SkillFocusLoreReligionId = "c541f80af8d0af4498e1abb6025780c7";
+        private const string SkillFocusPerceptionId = "f74c6bdf5c5f5374fb9302ecdc1f7d64";
+        private const string SkillFocusPersuasionId = "1621be43793c5bb43be55493e9c45924";     // Diplomacy
+        private const string SkillFocusUMDId = "f43ffc8e3f8ad8a43be2d44ad6e27914";
 
         private static readonly string[] NativeWeaponPlusIds =
         {
@@ -103,12 +147,69 @@ namespace CallOfTheWild.Wrath.Prototype
         internal const string OptPhysDex = "PhysicalDex";
         internal const string OptPhysCon = "PhysicalCon";
 
+        // New talents' effect option IDs
+        internal const string OptEnergyAcid = "EnergyAcid";
+        internal const string OptEnergyFire = "EnergyFire";
+        internal const string OptEnergyCold = "EnergyCold";
+        internal const string OptEnergyElec = "EnergyElec";
+        internal const string OptCripple = "Cripple";
+        internal const string OptFocusAthletics = "FocusAthletics";
+        internal const string OptFocusMobility = "FocusMobility";
+        internal const string OptFocusThievery = "FocusThievery";
+        internal const string OptFocusStealth = "FocusStealth";
+        internal const string OptFocusKnowledgeArcana = "FocusKnowledgeArcana";
+        internal const string OptFocusKnowledgeWorld = "FocusKnowledgeWorld";
+        internal const string OptFocusLoreNature = "FocusLoreNature";
+        internal const string OptFocusLoreReligion = "FocusLoreReligion";
+        internal const string OptFocusPerception = "FocusPerception";
+        internal const string OptFocusPersuasion = "FocusPersuasion";
+        internal const string OptFocusUMD = "FocusUMD";
+        internal const string OptRaggedEdges = "RaggedEdges";
+        internal const string OptRavenousVicious = "RavenousVicious";
+        internal const string OptRavenousMiss = "RavenousMiss";
+        internal const string OptStaunchFort = "StaunchFort";
+        internal const string OptStaunchRef = "StaunchRef";
+        internal const string OptStaunchWill = "StaunchWill";
+        internal const string OptDeadlyKeen = "DeadlyKeen";
+        internal const string OptDeadlyBludgeoning = "DeadlyBludgeoning";
+        internal const string OptDeadlyColdIron = "DeadlyColdIron";
+        internal const string OptDeadlyPiercing = "DeadlyPiercing";
+        internal const string OptDeadlySilver = "DeadlySilver";
+        internal const string OptDeadlySlashing = "DeadlySlashing";
+        internal const string OptNormalizeAttack = "NormalizeAttack";
+        internal const string OptNormalizeSave = "NormalizeSave";
+        internal const string OptNormalizeSkill = "NormalizeSkill";
+        internal const string OptNormalizeOther = "NormalizeOther";
+        internal const string OptViciousAccuracy = "ViciousAccuracy";
+        internal const string OptSuperiorReflexes = "SuperiorReflexes";
+        internal const string OptVigorStr = "VigorStr";
+        internal const string OptVigorDex = "VigorDex";
+        internal const string OptVigorCon = "VigorCon";
+        internal const string OptVigorInt = "VigorInt";
+        internal const string OptVigorWis = "VigorWis";
+        internal const string OptVigorCha = "VigorCha";
+        internal const string OptEnergySonic = "EnergySonic";
+        internal const string OptEnergyForce = "EnergyForce";
+
         internal static readonly string[] AllEffectIds =
         {
             OptEquipMain, OptEquipOff, OptEquipArmor, OptEquipShield,
             OptMoveFast, OptMoveSlow,
             OptMentalInt, OptMentalWis, OptMentalCha,
-            OptPhysStr, OptPhysDex, OptPhysCon
+            OptPhysStr, OptPhysDex, OptPhysCon,
+            OptEnergyAcid, OptEnergyFire, OptEnergyCold, OptEnergyElec, OptEnergySonic, OptEnergyForce,
+            OptCripple,
+            OptFocusAthletics, OptFocusMobility, OptFocusThievery, OptFocusStealth,
+            OptFocusKnowledgeArcana, OptFocusKnowledgeWorld, OptFocusLoreNature, OptFocusLoreReligion,
+            OptFocusPerception, OptFocusPersuasion, OptFocusUMD,
+            OptRaggedEdges,
+            OptRavenousVicious, OptRavenousMiss,
+            OptStaunchFort, OptStaunchRef, OptStaunchWill,
+            OptDeadlyKeen, OptDeadlyBludgeoning, OptDeadlyColdIron, OptDeadlyPiercing, OptDeadlySilver, OptDeadlySlashing,
+            OptNormalizeAttack, OptNormalizeSave, OptNormalizeSkill, OptNormalizeOther,
+            OptViciousAccuracy,
+            OptSuperiorReflexes,
+            OptVigorStr, OptVigorDex, OptVigorCon, OptVigorInt, OptVigorWis, OptVigorCha
         };
 
         // Features
@@ -120,10 +221,26 @@ namespace CallOfTheWild.Wrath.Prototype
         internal static BlueprintFeature AlterMovementTalent { get; private set; }
         internal static BlueprintFeature MentalTalent { get; private set; }
         internal static BlueprintFeature PhysicalTalent { get; private set; }
+        internal static BlueprintFeature RangedEnhancementTalent { get; private set; }
+        internal static BlueprintFeature NaturalEnhancementTalent { get; private set; }
+        internal static BlueprintFeature EnergyEnhancementTalent { get; private set; }
+        internal static BlueprintFeature CrippleTalent { get; private set; }
+        internal static BlueprintFeature EnhanceFocusTalent { get; private set; }
+        internal static BlueprintFeature RaggedEdgesTalent { get; private set; }
+        internal static BlueprintFeature RavenousWeaponTalent { get; private set; }
+        internal static BlueprintFeature StaunchResistanceTalent { get; private set; }
+        internal static BlueprintFeature DeadlyWeaponTalent { get; private set; }
+        internal static BlueprintFeature NormalizeTalent { get; private set; }
+        internal static BlueprintFeature ViciousAccuracyTalent { get; private set; }
+        internal static BlueprintFeature SuperiorReflexesTalent { get; private set; }
+        internal static BlueprintFeature SupplyVigorTalent { get; private set; }
+        internal static BlueprintFeature AlternativeEnergyTalent { get; private set; }
+        internal static BlueprintFeature InherentEnhancementTalent { get; private set; }
 
         // Abilities
         internal static BlueprintAbility EnhanceParent { get; private set; }
         internal static BlueprintAbility[] CustomSlots { get; private set; }
+        internal static BlueprintAbility[] MassCustomSlots { get; private set; }
         internal static BlueprintAbility VariantEquipMain { get; private set; }
         internal static BlueprintAbility VariantEquipOff { get; private set; }
         internal static BlueprintAbility VariantEquipArmor { get; private set; }
@@ -137,14 +254,21 @@ namespace CallOfTheWild.Wrath.Prototype
         internal static BlueprintAbility VariantPhysDex { get; private set; }
         internal static BlueprintAbility VariantPhysCon { get; private set; }
 
-        // Enchantments (+1..+6)
+        // Enchantments (+1..+6 & special)
         internal static BlueprintWeaponEnchantment[] WeaponEnchantments { get; private set; }
         internal static BlueprintArmorEnchantment[] ArmorEnchantments { get; private set; }
+        internal static BlueprintWeaponEnchantment CorrosiveEnchant { get; private set; }
+        internal static BlueprintWeaponEnchantment FlamingEnchant { get; private set; }
+        internal static BlueprintWeaponEnchantment FrostEnchant { get; private set; }
+        internal static BlueprintWeaponEnchantment ShockEnchant { get; private set; }
+        internal static BlueprintWeaponEnchantment ViciousEnchant { get; private set; }
+        internal static BlueprintWeaponEnchantment KeenEnchant { get; private set; }
 
         // Buffs
         internal static BlueprintBuff EnhanceBuffPrimary { get; private set; }
         internal static BlueprintBuff EnhanceBuffSecondary { get; private set; }
         internal static BlueprintBuff EnhanceBuffDebuff { get; private set; }
+        internal static BlueprintBuff RaggedEdgesBleedBuff { get; private set; }
 
         // Icons
         private static Sprite iconWeapon;
@@ -157,12 +281,30 @@ namespace CallOfTheWild.Wrath.Prototype
         private static Sprite iconStr;
         private static Sprite iconDex;
         private static Sprite iconCon;
+        private static Sprite iconEnergyAcid;
+        private static Sprite iconEnergyFire;
+        private static Sprite iconEnergyCold;
+        private static Sprite iconEnergyElec;
+        private static Sprite iconRavenousUnholy;
+        private static Sprite iconCripple;
+        private static Sprite iconStaunch;
+        private static Sprite iconBleedingAttack;
+        private static Sprite iconSkillFocusDefault;
+        private static Sprite iconDeadlyKeen;
+        private static Sprite iconNormalize;
+        private static Sprite iconViciousAccuracy;
+        private static Sprite iconSuperiorReflexes;
+        private static Sprite iconSupplyVigor;
+        private static Sprite iconEnergySonic;
+        private static Sprite iconEnergyForce;
+        private static readonly Dictionary<string, Sprite> SkillFocusIcons = new Dictionary<string, Sprite>();
 
-        // Reused native VFX per EffectId (from icon donor spells)
+        // Reused native VFX or procedural custom VFX per EffectId
         internal sealed class EnhanceFxSpec
         {
             internal PrefabLink CastFx;
             internal PrefabLink BuffFx;
+            internal string CustomVfxKey; // "EnhanceFocus" / "RaggedEdges"
         }
 
         private static readonly Dictionary<string, EnhanceFxSpec> EffectFxMap = new Dictionary<string, EnhanceFxSpec>();
@@ -188,15 +330,35 @@ namespace CallOfTheWild.Wrath.Prototype
                 AlterMovementTalent = cache.Load(Id("EnhancementTalentAlterMovement")) as BlueprintFeature;
                 MentalTalent = cache.Load(Id("EnhancementTalentMental")) as BlueprintFeature;
                 PhysicalTalent = cache.Load(Id("EnhancementTalentPhysical")) as BlueprintFeature;
+                RangedEnhancementTalent = cache.Load(Id("EnhancementTalentRanged")) as BlueprintFeature;
+                NaturalEnhancementTalent = cache.Load(Id("EnhancementTalentNatural")) as BlueprintFeature;
+                EnergyEnhancementTalent = cache.Load(Id("EnhancementTalentEnergy")) as BlueprintFeature;
+                CrippleTalent = cache.Load(Id("EnhancementTalentCripple")) as BlueprintFeature;
+                EnhanceFocusTalent = cache.Load(Id("EnhancementTalentFocus")) as BlueprintFeature;
+                RaggedEdgesTalent = cache.Load(Id("EnhancementTalentRaggedEdges")) as BlueprintFeature;
+                RavenousWeaponTalent = cache.Load(Id("EnhancementTalentRavenous")) as BlueprintFeature;
+                StaunchResistanceTalent = cache.Load(Id("EnhancementTalentStaunch")) as BlueprintFeature;
+                DeadlyWeaponTalent = cache.Load(Id("EnhancementTalentDeadlyWeapon")) as BlueprintFeature;
+                NormalizeTalent = cache.Load(Id("EnhancementTalentNormalize")) as BlueprintFeature;
+                ViciousAccuracyTalent = cache.Load(Id("EnhancementTalentViciousAccuracy")) as BlueprintFeature;
+                SuperiorReflexesTalent = cache.Load(Id("EnhancementTalentSuperiorReflexes")) as BlueprintFeature;
+                SupplyVigorTalent = cache.Load(Id("EnhancementTalentSupplyVigor")) as BlueprintFeature;
+                AlternativeEnergyTalent = cache.Load(Id("EnhancementTalentAlternativeEnergy")) as BlueprintFeature;
+                InherentEnhancementTalent = cache.Load(Id("EnhancementTalentInherent")) as BlueprintFeature;
 
                 EnhanceParent = cache.Load(Id("EnhanceParentAbility")) as BlueprintAbility;
                 EnhanceBuffPrimary = cache.Load(Id("EnhanceEffectBuffPrimary")) as BlueprintBuff;
                 EnhanceBuffSecondary = cache.Load(Id("EnhanceEffectBuffSecondary")) as BlueprintBuff;
                 EnhanceBuffDebuff = cache.Load(Id("EnhanceEffectBuffDebuff")) as BlueprintBuff;
+                RaggedEdgesBleedBuff = cache.Load(Id("EnhanceRaggedEdgesBleedBuff")) as BlueprintBuff;
 
                 CustomSlots = new BlueprintAbility[CustomSlotsCount];
+                MassCustomSlots = new BlueprintAbility[CustomSlotsCount];
                 for (int i = 0; i < CustomSlotsCount; i++)
+                {
                     CustomSlots[i] = cache.Load(Id("EnhanceCustomSlot" + i)) as BlueprintAbility;
+                    MassCustomSlots[i] = cache.Load(Id("EnhanceMassCustomSlot" + i)) as BlueprintAbility;
+                }
 
                 WeaponEnchantments = new BlueprintWeaponEnchantment[6];
                 ArmorEnchantments = new BlueprintArmorEnchantment[6];
@@ -207,7 +369,14 @@ namespace CallOfTheWild.Wrath.Prototype
                 }
                 WeaponEnchantments[5] = cache.Load(Id("EnhanceWeaponPlus6")) as BlueprintWeaponEnchantment;
                 ArmorEnchantments[5] = cache.Load(Id("EnhanceArmorPlus6")) as BlueprintArmorEnchantment;
+                CorrosiveEnchant = cache.Load(BlueprintGuid.Parse(CorrosiveEnchantId)) as BlueprintWeaponEnchantment;
+                FlamingEnchant = cache.Load(BlueprintGuid.Parse(FlamingEnchantId)) as BlueprintWeaponEnchantment;
+                FrostEnchant = cache.Load(BlueprintGuid.Parse(FrostEnchantId)) as BlueprintWeaponEnchantment;
+                ShockEnchant = cache.Load(BlueprintGuid.Parse(ShockEnchantId)) as BlueprintWeaponEnchantment;
+                ViciousEnchant = cache.Load(BlueprintGuid.Parse(ViciousEnchantId)) as BlueprintWeaponEnchantment;
+                KeenEnchant = cache.Load(BlueprintGuid.Parse(KeenEnchantId)) as BlueprintWeaponEnchantment;
 
+                EnsureIconsLoaded(cache);
                 EnsureEffectFxMapLoaded(cache);
                 EnsureTalentEntriesRegistered();
                 SpheresCore.SyncTalentSelections();
@@ -236,8 +405,9 @@ namespace CallOfTheWild.Wrath.Prototype
             iconInt = foxsCun.Icon;
             iconWis = owlsWis.Icon;
             iconCha = eaglesSpl.Icon;
+            EnsureIconsLoaded(cache);
 
-            PopulateEffectFxMap(magicWeapon, magicalVestment, expRetreat, slow, bullsStr, catsGrace, bearsEnd, foxsCun, owlsWis, eaglesSpl);
+            EnsureEffectFxMapLoaded(cache);
 
             // 1. Enchantments (+1..+5 native, +6 cloned)
             WeaponEnchantments = new BlueprintWeaponEnchantment[6];
@@ -264,13 +434,31 @@ namespace CallOfTheWild.Wrath.Prototype
             Set(a6, "m_EnchantmentCost", 6);
             ArmorEnchantments[5] = a6;
 
-            // 2. Effect Buffs (Primary, Secondary for Dual, Debuff for Slow)
+            CorrosiveEnchant = f.Native<BlueprintWeaponEnchantment>(CorrosiveEnchantId);
+            FlamingEnchant = f.Native<BlueprintWeaponEnchantment>(FlamingEnchantId);
+            FrostEnchant = f.Native<BlueprintWeaponEnchantment>(FrostEnchantId);
+            ShockEnchant = f.Native<BlueprintWeaponEnchantment>(ShockEnchantId);
+            ViciousEnchant = f.Native<BlueprintWeaponEnchantment>(ViciousEnchantId);
+            KeenEnchant = f.Native<BlueprintWeaponEnchantment>(KeenEnchantId);
+
+            // 2. Effect Buffs (Primary, Secondary for Dual, Debuff for Slow/Cripple, Bleed for Ragged Edges)
             EnhanceBuffPrimary = CreateEnhanceBuff(f, "EnhanceEffectBuffPrimary", "结附强化",
                 "处于附魔魔域的结附强化效果下。", iconWeapon, isDebuff: false);
             EnhanceBuffSecondary = CreateEnhanceBuff(f, "EnhanceEffectBuffSecondary", "结附强化（双重）",
                 "处于附魔魔域的双重附魔第二效果下。", iconWeapon, isDebuff: false);
-            EnhanceBuffDebuff = CreateEnhanceBuff(f, "EnhanceEffectBuffDebuff", "结附减速",
-                "处于附魔魔域的变速结附（减速）效果下：所有移动速度减半（最低 5 尺），进行五尺快步时须通过灵巧检定对抗施法者 MSD，否则引发借机攻击。", iconSlow, isDebuff: true);
+            EnhanceBuffDebuff = CreateEnhanceBuff(f, "EnhanceEffectBuffDebuff", "结附减益",
+                "处于附魔魔域的减益结附效果下。", iconSlow, isDebuff: true);
+
+            RaggedEdgesBleedBuff = f.Clone(f.Native<BlueprintBuff>(NativeBleedBuffId), "EnhanceRaggedEdgesBleedBuff",
+                "锋利边缘：出血", "每轮开始时受到出血伤害。任何治疗效果可止住出血。");
+            RaggedEdgesBleedBuff.Stacking = StackingType.Replace;
+            var bleedRound = RaggedEdgesBleedBuff.GetComponent<AddFactContextActions>();
+            if (bleedRound?.NewRound != null)
+                bleedRound.NewRound.Actions = Array.Empty<GameAction>();
+            RaggedEdgesBleedBuff.ComponentsArray = (RaggedEdgesBleedBuff.ComponentsArray ?? Array.Empty<BlueprintComponent>())
+                .Concat(new BlueprintComponent[] { new SphereRaggedEdgesBleedComponent { name = "RaggedEdgesBleedTickComp" } })
+                .ToArray();
+            if ((iconBleedingAttack ?? iconWeapon) != null) Set(RaggedEdgesBleedBuff, "m_Icon", iconBleedingAttack ?? iconWeapon);
 
             // 3. Base Feature & Talents
             BaseFeature = f.Feature("EnhancementSphereFeature", "附魔魔域", BaseDesc,
@@ -282,7 +470,7 @@ namespace CallOfTheWild.Wrath.Prototype
             Set(reqBase, "m_Feature", Ref<BlueprintFeatureReference>(BaseFeature));
 
             MassTalent = MakeTalent(f, "EnhancementTalentMass", "群体附魔",
-                "施放结附时可额外消耗 1 魔力点，额外影响至多 1 个/2 CL（最低 1 个）范围内的同阵营目标，全部获得相同结附效果。",
+                "施放结附时可额外消耗 1 魔力点，令结附变成以自身为中心的范围效果（范围为结附的施法距离，受法术及远等距离修正影响），可选择仅对盟友（含自身）或仅对敌人内的所有目标生效。",
                 reqBase);
 
             GreaterTalent = MakeTalent(f, "EnhancementTalentGreater", "高等附魔",
@@ -310,6 +498,103 @@ namespace CallOfTheWild.Wrath.Prototype
             PhysicalTalent = MakeTalent(f, "EnhancementTalentPhysical", "强化肉体（结附）",
                 "解锁力量、敏捷与体质结附：令目标选定的一项肉体属性获得 +2 增强加值（每 7 CL 额外 +2）。",
                 reqBase);
+
+            RangedEnhancementTalent = MakeTalent(f, "EnhancementTalentRanged", "增距附魔",
+                "你可以在中距范围内结附目标。你可以多次选择这个天赋，每选择一次距离增加 1 级（近距提升为中距，中距提升为远距）。",
+                reqBase);
+            RangedEnhancementTalent.Ranks = 2;
+
+            NaturalEnhancementTalent = MakeTalent(f, "EnhancementTalentNatural", "肉体附魔",
+                "你可以使用通常只适用于武器或盔甲的结附来增强生物。适用于武器时，同时作用于该生物的一种天然武器及徒手攻击；适用于盔甲时，给予等效的天生护甲增强加值（无天生护甲视为 +0）。",
+                reqBase);
+
+            EnergyEnhancementTalent = MakeTalent(f, "EnhancementTalentEnergy", "能量结附（结附）",
+                "结附一件武器，赋予其烈酸、炽焰、寒霜或震电附魔。此外，武器命中时额外造成 1/2 CL 的对应能量伤害。",
+                reqBase);
+            if (iconEnergyFire != null) Set(EnergyEnhancementTalent, "m_Icon", iconEnergyFire);
+
+            CrippleTalent = MakeTalent(f, "EnhancementTalentCripple", "致残（结附）",
+                "结附一个生物，使该生物的所有 d20 检定（攻击、豁免、属性检定和技能检定）受到 -1 减值。每拥有 5 个施法者等级，此减值再加 1。",
+                reqBase);
+            if (iconCripple != null) Set(CrippleTalent, "m_Icon", iconCripple);
+
+            EnhanceFocusTalent = MakeTalent(f, "EnhancementTalentFocus", "馈送心神（结附）",
+                "结附一个生物并选择一项技能，令其在选定技能检定上获得 +5 + 1/4 CL 的增强加值。",
+                reqBase);
+            if (iconSkillFocusDefault != null) Set(EnhanceFocusTalent, "m_Icon", iconSkillFocusDefault);
+
+            RaggedEdgesTalent = MakeTalent(f, "EnhancementTalentRaggedEdges", "锋利边缘（结附）",
+                "结附一把武器，令其命中时造成 1/2 CL（最低 1 点）出血伤害；可在工作台消耗 +1 SP 将出血伤害提升为 1/CL。",
+                reqBase);
+            if (iconBleedingAttack != null) Set(RaggedEdgesTalent, "m_Icon", iconBleedingAttack);
+
+            RavenousWeaponTalent = MakeTalent(f, "EnhancementTalentRavenous", "饥饿之刃（结附）",
+                "结附一件武器：使其获得恶毒附魔，或在攻击未命中时对目标造成 1d6 + 1d6/4 CL 无类型伤害。",
+                reqBase);
+            if (iconRavenousUnholy != null) Set(RavenousWeaponTalent, "m_Icon", iconRavenousUnholy);
+
+            StaunchResistanceTalent = MakeTalent(f, "EnhancementTalentStaunch", "坚韧抗力（结附）",
+                "结附一个生物，令其选定的一项豁免获得 +2 无类型加值，每 5 CL 再 +1（最多 +5）。",
+                reqBase);
+            if (iconStaunch != null) Set(StaunchResistanceTalent, "m_Icon", iconStaunch);
+
+            DeadlyWeaponTalent = MakeTalent(f, "EnhancementTalentDeadlyWeapon", "致命武器（结附）",
+                "你可以结附一件武器：若它尚未拥有锐锋（Keen）特殊武器能力，则赋予其该能力；此外，每拥有 3 个施法者等级，其重击确认检定获得 +1 加值（最低 0）。\n" +
+                "或者，你也可以改变该武器的物理特性，使其能够穿透以下伤害减免类型之一：钝击、寒铁、穿刺、银或挥砍。",
+                reqBase);
+            if (iconDeadlyKeen != null) Set(DeadlyWeaponTalent, "m_Icon", iconDeadlyKeen);
+
+            NormalizeTalent = MakeTalent(f, "EnhancementTalentNormalize", "常态化（结附）",
+                "你可以结附一名生物的能力，使其在常态化的参数内运作，降低大成功或大失败的概率。从攻击检定、豁免检定、技能检定或其他 d20 检定中选择一项（每拥有 5 个施法者等级可额外再选一项）。\n" +
+                "每当被结附的生物进行选定类型的 d20 检定时，改为掷出 2d10 并相加；两颗 d10 均掷出 1 时，视为自然 1。若同时受到双骰取高类效果影响，则掷出 4d10 并取最高的 2 颗相加。",
+                reqBase);
+            if (iconNormalize != null) Set(NormalizeTalent, "m_Icon", iconNormalize);
+
+            var reqDeadly = new PrerequisiteFeature { name = "ReqEnhancementDeadlyWeapon", Group = Prerequisite.GroupType.All };
+            Set(reqDeadly, "m_Feature", Ref<BlueprintFeatureReference>(DeadlyWeaponTalent));
+            var reqCl5 = new PrerequisiteEnhancementCasterLevel { name = "ReqEnhancementCL5", Group = Prerequisite.GroupType.All, RequiredCL = 5 };
+            ViciousAccuracyTalent = f.Feature("EnhancementTalentViciousAccuracy", "凶狠精准（结附）",
+                "你可以结附一件武器，使其进行的所有攻击检定改为使用 d24 而非 d20。这不会改变该武器的重击威胁范围（掷出 21 或任何高于 20 的点数不会威胁重击）。",
+                CopyData(reqBase), reqDeadly, reqCl5);
+            ViciousAccuracyTalent.IsClassFeature = true;
+            ViciousAccuracyTalent.Groups = new[] { FeatureGroup.Feat };
+            if (iconViciousAccuracy != null) Set(ViciousAccuracyTalent, "m_Icon", iconViciousAccuracy);
+
+            SuperiorReflexesTalent = MakeTalent(f, "EnhancementTalentSuperiorReflexes", "卓越反射（结附）",
+                "你可以结附生物，使其先攻检定获得 +1 加值，并允许其每轮额外进行 1 次借机攻击。此外，目标在措手不及时也能进行借机攻击。\n" +
+                "施法者等级 5 级起，以及此后每 4 个等级，先攻加值额外 +1，每轮额外的借机攻击次数再 +1。",
+                reqBase);
+            if (iconSuperiorReflexes != null) Set(SuperiorReflexesTalent, "m_Icon", iconSuperiorReflexes);
+
+            SupplyVigorTalent = MakeTalent(f, "EnhancementTalentSupplyVigor", "注入活力（结附）",
+                "你可以结附生物，使其忽略某一项选定属性所承受的 2 点属性伤害、属性吸取或属性减值，并在持续时间内将后续受到的任何此类伤害或吸取降低该数值的一半（此减免不影响作为代价承受的属性伤害或吸取）。每拥有 7 个施法者等级，此数值再增加 2 点。\n" +
+                "如果你拥有「强化肉体」或「强化精神」，则此天赋的增益将无需额外代价地自动提供给被这两个天赋强化的任意属性。",
+                reqBase);
+            if (iconSupplyVigor != null) Set(SupplyVigorTalent, "m_Icon", iconSupplyVigor);
+
+            var reqEnergy = new PrerequisiteFeature { name = "ReqEnhancementEnergy", Group = Prerequisite.GroupType.All };
+            Set(reqEnergy, "m_Feature", Ref<BlueprintFeatureReference>(EnergyEnhancementTalent));
+            var reqAltCl5 = new PrerequisiteEnhancementCasterLevel { name = "ReqEnhancementAltEnergyCL5", Group = Prerequisite.GroupType.All, RequiredCL = 5 };
+            AlternativeEnergyTalent = f.Feature("EnhancementTalentAlternativeEnergy", "替代能量",
+                "使用「能量结附」强化武器时，你可以选择音波伤害。施法者等级 10 级时，你可以选择力场伤害。将这些选项视同「炽焰」特殊武器能力（命中额外造成 1d6 对应能量伤害），但改为分别造成音波或力场伤害（仍附加能量结附的 1/2 CL 额外伤害）。",
+                CopyData(reqBase), reqEnergy, reqAltCl5);
+            AlternativeEnergyTalent.IsClassFeature = true;
+            AlternativeEnergyTalent.Groups = new[] { FeatureGroup.Feat };
+            if (iconEnergySonic != null) Set(AlternativeEnergyTalent, "m_Icon", iconEnergySonic);
+
+            var reqDeep = new PrerequisiteFeature { name = "ReqEnhancementDeep", Group = Prerequisite.GroupType.All };
+            Set(reqDeep, "m_Feature", Ref<BlueprintFeatureReference>(DeepTalent));
+            var reqMental = new PrerequisiteFeature { name = "ReqEnhancementMental", Group = Prerequisite.GroupType.All };
+            Set(reqMental, "m_Feature", Ref<BlueprintFeatureReference>(MentalTalent));
+            var reqPhysical = new PrerequisiteFeature { name = "ReqEnhancementPhysical", Group = Prerequisite.GroupType.All };
+            Set(reqPhysical, "m_Feature", Ref<BlueprintFeatureReference>(PhysicalTalent));
+            var reqCl17 = new PrerequisiteEnhancementCasterLevel { name = "ReqEnhancementCL17", Group = Prerequisite.GroupType.All, RequiredCL = 17 };
+            InherentEnhancementTalent = f.Feature("EnhancementTalentInherent", "固有结附（结附）",
+                "使用「强化精神」或「强化肉体」为生物提供属性加值时，你可以额外消耗 1 点魔力点来暂时改变该生物的本质能力：该结附的加值类型变为无类型，但持续时间缩短至最高每施法者等级 1 轮。此无类型属性加值可与另一次正常施放的「强化精神」或「强化肉体」所提供的增强加值叠加。",
+                CopyData(reqBase), reqDeep, reqMental, reqPhysical, reqCl17);
+            InherentEnhancementTalent.IsClassFeature = true;
+            InherentEnhancementTalent.Groups = new[] { FeatureGroup.Feat };
+            if (iconInt != null) Set(InherentEnhancementTalent, "m_Icon", iconInt);
 
             // 4. Parent ability & variants
             var variantsComp = new AbilityVariants { name = "EnhanceAbilityVariants" };
@@ -381,10 +666,13 @@ namespace CallOfTheWild.Wrath.Prototype
 
             // 5. Custom spellbook slots (for Workbench custom Enhance recipes)
             CustomSlots = new BlueprintAbility[CustomSlotsCount];
+            MassCustomSlots = new BlueprintAbility[CustomSlotsCount];
             for (int i = 0; i < CustomSlotsCount; i++)
             {
                 CustomSlots[i] = MakeEnhanceVariant(f, "EnhanceCustomSlot" + i,
-                    $"自定义结附 #{i + 1}", BaseDesc, iconWeapon, OptEquipMain, null, isCustomSlot: true, slotIndex: i);
+                    $"自定义结附 #{i + 1}", BaseDesc, iconWeapon, OptEquipMain, null, isCustomSlot: true, slotIndex: i, isMassSlot: false);
+                MassCustomSlots[i] = MakeEnhanceVariant(f, "EnhanceMassCustomSlot" + i,
+                    $"自定义群体结附 #{i + 1}", BaseDesc, iconWeapon, OptEquipMain, null, isCustomSlot: true, slotIndex: i, isMassSlot: true);
             }
 
             foreach (var bp in f.Assets.Values)
@@ -426,7 +714,8 @@ namespace CallOfTheWild.Wrath.Prototype
             string effectId,
             BlueprintFeature requiredFeature,
             bool isCustomSlot,
-            int slotIndex)
+            int slotIndex,
+            bool isMassSlot = false)
         {
             var resLogic = new SpheresEnhancementResourceLogic { name = token + "ResLogic", FallbackEffectId = effectId };
             Set(resLogic, "m_RequiredResource", Ref<BlueprintAbilityResourceReference>(SpheresCore.SpellPoolResource));
@@ -441,12 +730,21 @@ namespace CallOfTheWild.Wrath.Prototype
                     SphereId = SphereIds.Enhancement,
                     IsDestructiveBlast = false,
                     IsCustomRegisteredSlot = isCustomSlot,
-                    SlotShapeId = "Enhance",
+                    SlotShapeId = isMassSlot ? "EnhanceMass" : "Enhance",
                     SlotIndex = slotIndex
                 },
                 resLogic,
                 Run(new ContextActionSphereEnhance { name = token + "Action", FallbackEffectId = effectId })
             };
+
+            if (isMassSlot)
+            {
+                var targetsAround = new AbilityTargetsAround { name = token + "TargetsAround" };
+                Set(targetsAround, "m_Radius", new Feet(30));
+                SetEnum(targetsAround, "m_TargetType", "Any");
+                Set(targetsAround, "m_IncludeDead", false);
+                comps.Add(targetsAround);
+            }
 
             if (!isCustomSlot && requiredFeature != null)
             {
@@ -457,10 +755,11 @@ namespace CallOfTheWild.Wrath.Prototype
                 });
             }
 
-            var ab = f.Ability(token, name, desc, AbilityType.Spell, UnitCommand.CommandType.Standard, AbilityRange.Close, comps.ToArray());
+            var ab = f.Ability(token, name, desc, AbilityType.Spell, UnitCommand.CommandType.Standard,
+                isMassSlot ? AbilityRange.Personal : AbilityRange.Close, comps.ToArray());
             ab.CanTargetSelf = true;
-            ab.CanTargetFriends = true;
-            ab.CanTargetEnemies = true;
+            ab.CanTargetFriends = !isMassSlot;
+            ab.CanTargetEnemies = !isMassSlot;
             ab.CanTargetPoint = false;
             ab.EffectOnAlly = AbilityEffectOnUnit.Helpful;
             ab.EffectOnEnemy = AbilityEffectOnUnit.Harmful;
@@ -479,7 +778,7 @@ namespace CallOfTheWild.Wrath.Prototype
             Add("EnhancementSphereFeature", "附魔魔域（基础）",
                 "解锁附魔魔域与结附（强化装备）能力。", () => BaseFeature, u => u != null && !HasBase(u));
             Add("EnhancementTalentMass", "群体附魔",
-                "额外消耗 1 SP，可同时影响至多 1 + 1/2 CL（最低额外 1 个）个同阵营目标。", () => MassTalent, HasBase);
+                "额外消耗 1 SP，令结附变为以自身为中心的范围效果（范围为结附的施法距离，受法术及远等修正影响），可选仅盟友或仅敌人。", () => MassTalent, HasBase);
             Add("EnhancementTalentGreater", "高等附魔",
                 "强化装备加值 +1（上限 +6），免专注持续时间提升为 10 分钟/CL（配合深度附魔为 1 小时/CL）。", () => GreaterTalent, HasBase);
             Add("EnhancementTalentDual", "双重附魔",
@@ -492,6 +791,42 @@ namespace CallOfTheWild.Wrath.Prototype
                 "解锁智力、感知与魅力属性增强结附（+2 + 2/7 CL）。", () => MentalTalent, HasBase);
             Add("EnhancementTalentPhysical", "强化肉体（结附）",
                 "解锁力量、敏捷与体质属性增强结附（+2 + 2/7 CL）。", () => PhysicalTalent, HasBase);
+            Add("EnhancementTalentRanged", "增距附魔（可学 2 次）",
+                "将结附施法距离提升 1 档（近距→中距→远距），最多可学 2 次。", () => RangedEnhancementTalent, HasBase);
+            Add("EnhancementTalentNatural", "肉体附魔",
+                "武器/盔甲类结附可勾选作用于天然武器与徒手攻击，或天生护甲增强加值。", () => NaturalEnhancementTalent, HasBase);
+            Add("EnhancementTalentEnergy", "能量结附（结附）",
+                "赋予武器烈酸/炽焰/寒霜/震电附魔，并额外造成 1/2 CL 对应能量伤害。", () => EnergyEnhancementTalent, HasBase);
+            Add("EnhancementTalentCripple", "致残（结附）",
+                "令目标所有 d20 检定（攻击、豁免、属性与技能检定）受到 -1 - 1/5 CL 减值。", () => CrippleTalent, HasBase);
+            Add("EnhancementTalentFocus", "馈送心神（结附）",
+                "令目标选定的一项技能获得 +5 + 1/4 CL 增强加值。", () => EnhanceFocusTalent, HasBase);
+            Add("EnhancementTalentRaggedEdges", "锋利边缘（结附）",
+                "武器命中造成 1/2 CL（最低 1）出血伤害；+1 SP 可提升为 1/CL。", () => RaggedEdgesTalent, HasBase);
+            Add("EnhancementTalentRavenous", "饥饿之刃（结附）",
+                "武器获得恶毒附魔，或攻击未命中时造成 1d6 + 1d6/4 CL 无类型伤害。", () => RavenousWeaponTalent, HasBase);
+            Add("EnhancementTalentStaunch", "坚韧抗力（结附）",
+                "令目标选定的一项豁免获得 +2 + 1/5 CL（上限 +5）无类型加值。", () => StaunchResistanceTalent, HasBase);
+            Add("EnhancementTalentDeadlyWeapon", "致命武器（结附）",
+                "赋予武器锐锋与 +1/3 CL 重击确认加值，或使其穿透钝击/寒铁/穿刺/银/挥砍伤害减免。", () => DeadlyWeaponTalent, HasBase);
+            Add("EnhancementTalentNormalize", "常态化（结附）",
+                "选定攻击/豁免/技能/其他 d20 检定（每 5 CL 多选一项），改掷 2d10 相加（双 1 视为自然 1；有双骰取高时掷 4d10 取高 2）。", () => NormalizeTalent, HasBase);
+            Add("EnhancementTalentViciousAccuracy", "凶狠精准（结附）",
+                "需致命武器与 CL 5。武器攻击检定改用 d24（21~24 不触发重击威胁）。", () => ViciousAccuracyTalent,
+                u => HasBase(u) && DeadlyWeaponTalent != null && u.HasFact(DeadlyWeaponTalent) && SpheresRules.GetSphereCasterLevel(u, SphereIds.Enhancement) >= 5);
+            Add("EnhancementTalentSuperiorReflexes", "卓越反射（结附）",
+                "先攻与每轮额外借机攻击 +1（5 CL 起每 4 CL 再 +1），并可在措手不及时进行借机攻击。", () => SuperiorReflexesTalent, HasBase);
+            Add("EnhancementTalentSupplyVigor", "注入活力（结附）",
+                "忽略选定属性 2 + 2/7 CL 点伤害/吸取/减值，并减免一半后续此类伤害/吸取；自动作用于强化肉体/强化精神强化的属性。", () => SupplyVigorTalent, HasBase);
+            Add("EnhancementTalentAlternativeEnergy", "替代能量",
+                "需能量结附与 CL 5。解锁能量结附音波（CL 5）与力场（CL 10）选项，造成 1d6 + 1/2 CL 对应伤害。", () => AlternativeEnergyTalent,
+                u => HasBase(u) && EnergyEnhancementTalent != null && u.HasFact(EnergyEnhancementTalent) && SpheresRules.GetSphereCasterLevel(u, SphereIds.Enhancement) >= 5);
+            Add("EnhancementTalentInherent", "固有结附（结附）",
+                "需深度附魔、强化精神、强化肉体与 CL 17。强化精神/肉体可额外消耗 1 SP 变为无类型加值（持续 1 轮/CL），可与增强加值叠加。", () => InherentEnhancementTalent,
+                u => HasBase(u) && DeepTalent != null && u.HasFact(DeepTalent)
+                     && MentalTalent != null && u.HasFact(MentalTalent)
+                     && PhysicalTalent != null && u.HasFact(PhysicalTalent)
+                     && SpheresRules.GetSphereCasterLevel(u, SphereIds.Enhancement) >= 17);
         }
 
         internal static BlueprintAbility GetCustomSlotBlueprint(int slotIndex)
@@ -500,1078 +835,11 @@ namespace CallOfTheWild.Wrath.Prototype
             return CustomSlots[slotIndex];
         }
 
-        // ---------- Option Metadata & Scaling ----------
-
-        internal static bool HasEffectUnlocked(UnitDescriptor unit, string effectId)
+        internal static BlueprintAbility GetCustomSlotBlueprint(string templateKey, int slotIndex)
         {
-            switch (effectId)
-            {
-                case OptEquipMain:
-                case OptEquipOff:
-                case OptEquipArmor:
-                case OptEquipShield:
-                    return true;
-                case OptMoveFast:
-                case OptMoveSlow:
-                    return unit != null && AlterMovementTalent != null && unit.HasFact(AlterMovementTalent);
-                case OptMentalInt:
-                case OptMentalWis:
-                case OptMentalCha:
-                    return unit != null && MentalTalent != null && unit.HasFact(MentalTalent);
-                case OptPhysStr:
-                case OptPhysDex:
-                case OptPhysCon:
-                    return unit != null && PhysicalTalent != null && unit.HasFact(PhysicalTalent);
-                default:
-                    return false;
-            }
+            var arr = templateKey == "EnhanceMass" ? MassCustomSlots : CustomSlots;
+            if (arr == null || slotIndex < 0 || slotIndex >= arr.Length) return null;
+            return arr[slotIndex];
         }
-
-        internal static string EffectLabel(string effectId)
-        {
-            switch (effectId)
-            {
-                case OptEquipMain: return "强化装备：主手武器";
-                case OptEquipOff: return "强化装备：副手武器";
-                case OptEquipArmor: return "强化装备：盔甲";
-                case OptEquipShield: return "强化装备：盾牌";
-                case OptMoveFast: return "变速结附：加速";
-                case OptMoveSlow: return "变速结附：减速";
-                case OptMentalInt: return "强化精神：智力";
-                case OptMentalWis: return "强化精神：感知";
-                case OptMentalCha: return "强化精神：魅力";
-                case OptPhysStr: return "强化肉体：力量";
-                case OptPhysDex: return "强化肉体：敏捷";
-                case OptPhysCon: return "强化肉体：体质";
-                default: return effectId ?? "强化装备：主手武器";
-            }
-        }
-
-        internal static string EffectShortDescription(string effectId)
-        {
-            switch (effectId)
-            {
-                case OptEquipMain: return "主手武器获得 +1 + 1/5 CL（上限 +5；高等附魔 +1）增强加值";
-                case OptEquipOff: return "副手武器获得 +1 + 1/5 CL（上限 +5；高等附魔 +1）增强加值";
-                case OptEquipArmor: return "盔甲获得 +1 + 1/5 CL（上限 +5；高等附魔 +1）增强加值";
-                case OptEquipShield: return "盾牌获得 +1 + 1/5 CL（上限 +5；高等附魔 +1）增强加值";
-                case OptMoveFast: return "移速 +10~+50 尺，灵巧与运动 +2~+10（增强加值）";
-                case OptMoveSlow: return "移动速度减半（最低 5 尺），5 尺快步须灵巧检定对抗 MSD 否则引发借机";
-                case OptMentalInt: return "智力获得 +2 + 2/7 CL 增强加值";
-                case OptMentalWis: return "感知获得 +2 + 2/7 CL 增强加值";
-                case OptMentalCha: return "魅力获得 +2 + 2/7 CL 增强加值";
-                case OptPhysStr: return "力量获得 +2 + 2/7 CL 增强加值";
-                case OptPhysDex: return "敏捷获得 +2 + 2/7 CL 增强加值";
-                case OptPhysCon: return "体质获得 +2 + 2/7 CL 增强加值";
-                default: return "";
-            }
-        }
-
-        internal static Sprite GetEffectIcon(string effectId)
-        {
-            switch (effectId)
-            {
-                case OptEquipArmor:
-                case OptEquipShield:
-                    return iconArmor;
-                case OptMoveFast: return iconFast;
-                case OptMoveSlow: return iconSlow;
-                case OptMentalInt: return iconInt;
-                case OptMentalWis: return iconWis;
-                case OptMentalCha: return iconCha;
-                case OptPhysStr: return iconStr;
-                case OptPhysDex: return iconDex;
-                case OptPhysCon: return iconCon;
-                default: return iconWeapon;
-            }
-        }
-
-        private static void EnsureEffectFxMapLoaded(BlueprintsCache cache)
-        {
-            if (EffectFxMap.Count > 0 || cache == null) return;
-            var f = new PsychicAssets(cache);
-            PopulateEffectFxMap(
-                f.Native<BlueprintAbility>(MagicWeaponGreaterId),
-                f.Native<BlueprintAbility>(MagicalVestmentId),
-                f.Native<BlueprintAbility>(ExpeditiousRetreatId),
-                f.Native<BlueprintAbility>(SlowId),
-                f.Native<BlueprintAbility>(BullsStrengthId),
-                f.Native<BlueprintAbility>(CatsGraceId),
-                f.Native<BlueprintAbility>(BearsEnduranceId),
-                f.Native<BlueprintAbility>(FoxsCunningId),
-                f.Native<BlueprintAbility>(OwlsWisdomId),
-                f.Native<BlueprintAbility>(EaglesSplendorId));
-        }
-
-        private static void PopulateEffectFxMap(
-            BlueprintAbility magicWeapon,
-            BlueprintAbility magicalVestment,
-            BlueprintAbility expRetreat,
-            BlueprintAbility slow,
-            BlueprintAbility bullsStr,
-            BlueprintAbility catsGrace,
-            BlueprintAbility bearsEnd,
-            BlueprintAbility foxsCun,
-            BlueprintAbility owlsWis,
-            BlueprintAbility eaglesSpl)
-        {
-            var weaponFx = ExtractFxSpec(magicWeapon);
-            var armorFx = ExtractFxSpec(magicalVestment);
-            var fastFx = ExtractFxSpec(expRetreat);
-            var slowFx = ExtractFxSpec(slow);
-            var strFx = ExtractFxSpec(bullsStr);
-            var dexFx = ExtractFxSpec(catsGrace);
-            var conFx = ExtractFxSpec(bearsEnd);
-            var intFx = ExtractFxSpec(foxsCun);
-            var wisFx = ExtractFxSpec(owlsWis);
-            var chaFx = ExtractFxSpec(eaglesSpl);
-
-            EffectFxMap[OptEquipMain] = weaponFx;
-            EffectFxMap[OptEquipOff] = weaponFx;
-            EffectFxMap[OptEquipArmor] = armorFx;
-            EffectFxMap[OptEquipShield] = armorFx;
-            EffectFxMap[OptMoveFast] = fastFx;
-            EffectFxMap[OptMoveSlow] = slowFx;
-            EffectFxMap[OptPhysStr] = strFx;
-            EffectFxMap[OptPhysDex] = dexFx;
-            EffectFxMap[OptPhysCon] = conFx;
-            EffectFxMap[OptMentalInt] = intFx;
-            EffectFxMap[OptMentalWis] = wisFx;
-            EffectFxMap[OptMentalCha] = chaFx;
-        }
-
-        private static EnhanceFxSpec ExtractFxSpec(BlueprintAbility donor)
-        {
-            var spec = new EnhanceFxSpec();
-            if (donor == null) return spec;
-
-            var castLink = FindFirstSpawnFxLink(donor);
-            if (castLink != null && !string.IsNullOrEmpty(castLink.AssetId))
-                spec.CastFx = new PrefabLink { AssetId = castLink.AssetId };
-
-            var buffLink = FindFirstBuffFxLink(donor);
-            if (buffLink != null && !string.IsNullOrEmpty(buffLink.AssetId))
-                spec.BuffFx = new PrefabLink { AssetId = buffLink.AssetId };
-
-            return spec;
-        }
-
-        private static PrefabLink FindFirstSpawnFxLink(BlueprintAbility ability)
-        {
-            if (ability == null) return null;
-            var fx = ability.GetComponent<AbilitySpawnFx>();
-            if (fx?.PrefabLink != null && !string.IsNullOrEmpty(fx.PrefabLink.AssetId))
-                return fx.PrefabLink;
-
-            var variants = ability.GetComponent<AbilityVariants>();
-            if (variants?.Variants != null)
-            {
-                foreach (var v in variants.Variants)
-                {
-                    if (v == null) continue;
-                    var vfx = v.GetComponent<AbilitySpawnFx>();
-                    if (vfx?.PrefabLink != null && !string.IsNullOrEmpty(vfx.PrefabLink.AssetId))
-                        return vfx.PrefabLink;
-                }
-            }
-            return null;
-        }
-
-        private static PrefabLink FindFirstBuffFxLink(BlueprintAbility ability)
-        {
-            if (ability == null) return null;
-            var link = FindFirstBuffFxInActions(ability.GetComponent<AbilityEffectRunAction>()?.Actions);
-            if (link != null) return link;
-
-            var variants = ability.GetComponent<AbilityVariants>();
-            if (variants?.Variants != null)
-            {
-                foreach (var v in variants.Variants)
-                {
-                    if (v == null) continue;
-                    link = FindFirstBuffFxInActions(v.GetComponent<AbilityEffectRunAction>()?.Actions);
-                    if (link != null) return link;
-                }
-            }
-            return null;
-        }
-
-        private static PrefabLink FindFirstBuffFxInActions(ActionList actionList)
-        {
-            if (actionList?.Actions == null) return null;
-            foreach (var action in actionList.Actions)
-            {
-                if (action == null) continue;
-                if (action is ContextActionApplyBuff apply && apply.Buff?.FxOnStart != null && !string.IsNullOrEmpty(apply.Buff.FxOnStart.AssetId))
-                    return apply.Buff.FxOnStart;
-                if (action is ContextActionConditionalSaved saved)
-                {
-                    var found = FindFirstBuffFxInActions(saved.Failed) ?? FindFirstBuffFxInActions(saved.Succeed);
-                    if (found != null) return found;
-                }
-                else if (action is ContextActionSavingThrow st)
-                {
-                    var found = FindFirstBuffFxInActions(st.Actions);
-                    if (found != null) return found;
-                }
-            }
-            return null;
-        }
-
-        internal static EnhanceFxSpec GetEffectFx(string effectId)
-        {
-            if (string.IsNullOrEmpty(effectId)) return null;
-            return EffectFxMap.TryGetValue(effectId, out var spec) ? spec : null;
-        }
-
-        internal static void SpawnEffectCastFx(string effectId, UnitEntityData target)
-        {
-            if (target?.View == null || target.Descriptor?.State?.IsDead == true) return;
-            var spec = GetEffectFx(effectId);
-            var link = spec?.CastFx;
-            if (link == null || string.IsNullOrEmpty(link.AssetId)) return;
-            try
-            {
-                var prefab = link.Load();
-                if (prefab != null)
-                    FxHelper.SpawnFxOnUnit(prefab, target.View);
-            }
-            catch { }
-        }
-
-        internal static bool IsEquipmentEffect(string effectId)
-            => effectId == OptEquipMain || effectId == OptEquipOff || effectId == OptEquipArmor || effectId == OptEquipShield;
-
-        internal static string GetEffectGroup(string effectId)
-        {
-            switch (effectId)
-            {
-                case OptEquipMain:
-                case OptEquipOff:
-                case OptEquipArmor:
-                case OptEquipShield:
-                    return "Equip";
-                case OptMoveFast:
-                case OptMoveSlow:
-                    return "Move";
-                case OptMentalInt:
-                case OptMentalWis:
-                case OptMentalCha:
-                    return "Mental";
-                case OptPhysStr:
-                case OptPhysDex:
-                case OptPhysCon:
-                    return "Physical";
-                default:
-                    return "";
-            }
-        }
-
-        internal static bool IsSameEffectGroup(string effectA, string effectB)
-        {
-            string ga = GetEffectGroup(effectA);
-            return !string.IsNullOrEmpty(ga) && ga == GetEffectGroup(effectB);
-        }
-
-        internal static bool IsDebuffEffect(string effectId)
-            => effectId == OptMoveSlow;
-
-        internal static int GetEquipmentEnhancementBonus(UnitDescriptor caster, int cl)
-        {
-            int bonus = Math.Min(5, 1 + Math.Max(0, cl) / 5);
-            if (caster != null && GreaterTalent != null && caster.HasFact(GreaterTalent))
-                bonus += 1;
-            return Math.Max(1, Math.Min(6, bonus));
-        }
-
-        internal static int GetAbilityScoreBonus(int cl) => 2 + 2 * (Math.Max(0, cl) / 7);
-
-        internal static int GetSpeedStep(int cl) => Math.Min(5, 1 + Math.Max(0, cl) / 5);
-
-        internal static int GetMassExtraTargets(int cl) => Math.Max(1, Math.Max(1, cl) / 2);
-
-        // ---------- Recipe Helpers ----------
-
-        internal static SphereAbilityRecipe CreateDefaultRecipe()
-        {
-            return new SphereAbilityRecipe
-            {
-                SphereId = SphereIds.Enhancement,
-                TemplateKey = "Enhance"
-            };
-        }
-
-        internal static void NormalizeRecipe(UnitDescriptor unit, SphereAbilityRecipe recipe)
-        {
-            if (recipe == null) return;
-            recipe.SphereId = SphereIds.Enhancement;
-            recipe.TemplateKey = "Enhance";
-
-            string e1 = recipe.GetSelection("Effect1", "");
-            if (!string.IsNullOrEmpty(e1) && !HasEffectUnlocked(unit, e1))
-                e1 = "";
-            recipe.SetSelection("Effect1", e1);
-
-            bool hasDual = unit != null && DualTalent != null && unit.HasFact(DualTalent);
-            string e2 = recipe.GetSelection("Effect2", "");
-            if (!hasDual || string.IsNullOrEmpty(e1) || string.IsNullOrEmpty(e2) || e2 == e1
-                || !HasEffectUnlocked(unit, e2) || !IsSameEffectGroup(e1, e2))
-            {
-                recipe.SetSelection("Effect2", "");
-            }
-
-            if (unit == null || MassTalent == null || !unit.HasFact(MassTalent))
-                recipe.SetFlag("Mass", false);
-
-            bool hasDeep = unit != null && DeepTalent != null && unit.HasFact(DeepTalent);
-            if (!hasDeep)
-                recipe.SetFlag("DeepTwoRounds", false);
-
-            if (recipe.HasFlag("DeepTwoRounds") && recipe.HasFlag("NoConcentration"))
-                recipe.SetFlag("NoConcentration", false);
-        }
-
-        internal static SphereAbilityRecipe ResolveRecipe(UnitDescriptor unit, BlueprintAbility ability, string fallbackEffectId = OptEquipMain)
-        {
-            if (unit?.Unit != null && ability != null)
-            {
-                var comp = ability.GetComponent<SphereAbilityComponent>();
-                if (comp != null && comp.IsCustomRegisteredSlot)
-                {
-                    var reg = unit.Unit.Get<UnitPartSpheres>()?.FindRegisteredSpell(ability.AssetGuid);
-                    if (reg != null)
-                    {
-                        var r = reg.GetEffectiveRecipe().Clone();
-                        NormalizeRecipe(unit, r);
-                        return r;
-                    }
-                }
-            }
-
-            var fb = CreateDefaultRecipe();
-            fb.SetSelection("Effect1", string.IsNullOrEmpty(fallbackEffectId) ? OptEquipMain : fallbackEffectId);
-            NormalizeRecipe(unit, fb);
-            return fb;
-        }
-
-        internal static int CalculateRecipeCost(UnitDescriptor unit, SphereAbilityRecipe recipe)
-        {
-            if (recipe == null) return 0;
-            int cost = 0;
-            if (recipe.HasFlag("NoConcentration")) cost += 1;
-            if (recipe.HasFlag("Mass")) cost += 1;
-            string e2 = recipe.GetSelection("Effect2", "");
-            if (!string.IsNullOrEmpty(e2)) cost += 1;
-            return cost;
-        }
-
-        internal static string DescribeDuration(UnitDescriptor unit, SphereAbilityRecipe recipe, int cl)
-        {
-            bool hasDeep = unit != null && DeepTalent != null && unit.HasFact(DeepTalent);
-            bool hasGreater = unit != null && GreaterTalent != null && unit.HasFact(GreaterTalent);
-            string e1 = recipe?.GetSelection("Effect1", OptEquipMain) ?? OptEquipMain;
-            string e2 = recipe?.GetSelection("Effect2", "") ?? "";
-            bool hasEquip = IsEquipmentEffect(e1) || (!string.IsNullOrEmpty(e2) && IsEquipmentEffect(e2));
-
-            if (recipe != null && recipe.HasFlag("DeepTwoRounds") && hasDeep)
-                return "2 轮（无需专注）";
-
-            if (recipe != null && recipe.HasFlag("NoConcentration"))
-            {
-                if (hasEquip && hasGreater && hasDeep)
-                    return $"{Math.Max(1, cl)} 小时（1 小时/CL，无需专注）";
-                if ((hasEquip && hasGreater) || hasDeep)
-                    return $"{Math.Max(1, cl) * 10} 分钟（10 分钟/CL，无需专注）";
-                return $"{Math.Max(1, cl)} 分钟（1 分钟/CL，无需专注）";
-            }
-
-            return hasDeep
-                ? "专注维持（停止专注后额外持续 2 轮）"
-                : "专注维持";
-        }
-
-        internal static string DescribeEffectCurrentValue(UnitDescriptor unit, string effectId, int cl)
-        {
-            switch (GetEffectGroup(effectId))
-            {
-                case "Equip":
-                    return $"装备增强加值 +{GetEquipmentEnhancementBonus(unit, cl)}";
-                case "Move":
-                    if (effectId == OptMoveSlow)
-                    {
-                        int msd = unit != null ? SpheresRules.GetMSD(unit) : 11;
-                        return $"移动速度减半（最低 5 尺），5 尺快步须灵巧对抗 MSD {msd}";
-                    }
-                    int spdStep = GetSpeedStep(cl);
-                    return $"移速 +{spdStep * 10} 尺，灵巧/运动 +{spdStep * 2}";
-                case "Mental":
-                case "Physical":
-                    return $"属性增强加值 +{GetAbilityScoreBonus(cl)}";
-                default:
-                    return "";
-            }
-        }
-
-        internal static string DescribeRecipe(UnitDescriptor unit, SphereAbilityRecipe recipe)
-        {
-            var r = recipe?.Clone() ?? CreateDefaultRecipe();
-            NormalizeRecipe(unit, r);
-            int cl = SpheresRules.s_TooltipOverrideCL ?? (unit != null ? SpheresRules.GetSphereCasterLevel(unit, SphereIds.Enhancement) : 1);
-            int cost = CalculateRecipeCost(unit, r);
-
-            string e1 = r.GetSelection("Effect1", "");
-            string e2 = r.GetSelection("Effect2", "");
-            if (string.IsNullOrEmpty(e1))
-            {
-                return $"施法者等级：{cl}    消耗：{cost} SP\n" +
-                       "• 请先在上方选择主结附效果（未选择时施放默认为强化主手武器）\n" +
-                       $"• 当前数值：{DescribeEffectCurrentValue(unit, OptEquipMain, cl)}";
-            }
-
-            string effectsDesc = $"• 主效果：{EffectLabel(e1)} — {EffectShortDescription(e1)}";
-            if (!string.IsNullOrEmpty(e2))
-                effectsDesc += $"\n• 副效果（双重附魔）：{EffectLabel(e2)} — {EffectShortDescription(e2)}";
-
-            var valueParts = new List<string>();
-            string v1 = DescribeEffectCurrentValue(unit, e1, cl);
-            if (!string.IsNullOrEmpty(v1))
-                valueParts.Add(v1);
-            if (!string.IsNullOrEmpty(e2))
-            {
-                string v2 = DescribeEffectCurrentValue(unit, e2, cl);
-                if (!string.IsNullOrEmpty(v2) && !valueParts.Contains(v2))
-                    valueParts.Add(v2);
-            }
-
-            string valueLine = valueParts.Count > 0 ? $"\n• 当前数值：{string.Join(" | ", valueParts)}" : "";
-
-            return $"施法者等级：{cl}    消耗：{cost} SP\n" +
-                   effectsDesc +
-                   valueLine;
-        }
-
-        // ---------- Harmony Patches (Slow speed halving & 5ft-step AoO check) ----------
-
-        [HarmonyPatch(typeof(ModifiableValueSpeed), "OnUpdate")]
-        private static class EnhancementSpeedHalvedPatch
-        {
-            private static readonly PropertyInfo ModifiedValueProp = AccessTools.Property(typeof(ModifiableValue), nameof(ModifiableValue.ModifiedValue));
-
-            private static void Postfix(ModifiableValueSpeed __instance)
-            {
-                var unit = __instance?.Owner?.Unit;
-                if (unit == null) return;
-                var part = unit.Get<UnitPartSphereMovementAlter>();
-                if (part == null || !part.IsSlowed) return;
-
-                int cur = __instance.ModifiedValue;
-                int halved = Math.Max(5, cur / 2);
-                ModifiedValueProp?.SetValue(__instance, halved, null);
-            }
-        }
-
-        [HarmonyPatch(typeof(TurnController), "TickMovement")]
-        private static class EnhancementSlowFiveFootStepPatch
-        {
-            private static readonly PropertyInfo ImmuneAoOProp = AccessTools.Property(typeof(TurnController), nameof(TurnController.ImmuneAttackOfOpportunityOnDisengage));
-
-            private static void Postfix(TurnController __instance, UnitEntityData unit)
-            {
-                if (__instance == null || unit == null) return;
-                if (!CombatController.IsInTurnBasedCombat()) return;
-                if (!__instance.GetEnabledFiveFootStep(unit)) return;
-
-                var part = unit.Get<UnitPartSphereMovementAlter>();
-                if (part == null || !part.IsSlowed) return;
-
-                if (__instance.GetMetersMovedByFiveFootStep(unit) <= 0.01f) return;
-
-                int round = Game.Instance?.TurnBasedCombatController?.RoundNumber ?? 0;
-                if (part.LastCheckedTurnRound != round)
-                {
-                    part.LastCheckedTurnRound = round;
-                    int msd = part.SlowCasterMsd > 0 ? part.SlowCasterMsd : 11;
-                    var check = new RuleSkillCheck(unit, StatType.SkillMobility, msd) { ShowAnyway = true };
-                    bool success = Rulebook.Trigger(check).Success;
-                    part.FiveFootStepProvoked = !success;
-                    if (!success)
-                    {
-                        Game.Instance?.CombatEngagementController?.ProvokeAttackOfOpportunity(unit);
-                    }
-                }
-
-                if (part.FiveFootStepProvoked)
-                    ImmuneAoOProp?.SetValue(__instance, false, null);
-            }
-        }
-    }
-
-    // ---------- Supporting Runtime Components ----------
-
-    [TypeId("b7a1c0034d9a4c1b8e21a00300000001")]
-    public sealed class UnitPartSphereMovementAlter : UnitPart
-    {
-        [JsonProperty] public int SlowCount;
-        [JsonProperty] public int SlowCasterMsd;
-        [JsonProperty] public int LastCheckedTurnRound = -1;
-        [JsonProperty] public bool FiveFootStepProvoked;
-
-        public bool IsSlowed => SlowCount > 0;
-    }
-
-    [AllowedOn(typeof(BlueprintFeature), false)]
-    [TypeId("b7a1c0034d9a4c1b8e21a00300000002")]
-    public sealed class EnhancementBaseSpellSyncComponent : UnitFactComponentDelegate
-    {
-        protected override void OnActivate() => Sync();
-        protected override void OnPostLoad() => Sync();
-
-        protected override void OnDeactivate()
-        {
-            if (Owner?.Descriptor == null || SpheresCore.SpheresSpellbook == null || SphereEnhancement.EnhanceParent == null)
-                return;
-            var sb = Owner.Descriptor.GetSpellbook(SpheresCore.SpheresSpellbook);
-            if (sb != null && sb.IsKnown(SphereEnhancement.EnhanceParent))
-                sb.RemoveSpell(SphereEnhancement.EnhanceParent);
-        }
-
-        private void Sync()
-        {
-            if (Owner?.Descriptor == null || SphereEnhancement.EnhanceParent == null) return;
-            foreach (var ab in Owner.Abilities.Enumerable.Where(a => a.Blueprint == SphereEnhancement.EnhanceParent).ToArray())
-                Owner.RemoveFact(ab);
-
-            if (SpheresCore.SpheresSpellbook != null)
-            {
-                SpheresRules.EnsureSpheresSpellbook(Owner.Descriptor);
-            }
-        }
-    }
-
-    [TypeId("b7a1c0034d9a4c1b8e21a00300000003")]
-    public sealed class EnhancementOptionVisibility : BlueprintComponent, IAbilityVisibilityProvider
-    {
-        public BlueprintFeatureReference RequiredFeature;
-
-        public bool IsAbilityVisible(AbilityData ability)
-        {
-            var unit = ability?.Caster;
-            if (unit == null) return false;
-            var feat = RequiredFeature?.Get();
-            return feat == null || unit.HasFact(feat);
-        }
-    }
-
-    [TypeId("b7a1c0034d9a4c1b8e21a00300000004")]
-    public sealed class SpheresEnhancementResourceLogic : AbilityResourceLogic
-    {
-        public string FallbackEffectId = SphereEnhancement.OptEquipMain;
-
-        public override int CalculateCost(AbilityData ability)
-        {
-            var unit = ability?.Caster;
-            if (unit?.Unit == null) return 0;
-            var recipe = SphereEnhancement.ResolveRecipe(unit, ability.Blueprint, FallbackEffectId);
-            return SphereEnhancement.CalculateRecipeCost(unit, recipe) + SpheresRules.GetMetamagicExtraSpCost(ability);
-        }
-
-        public override bool IsAbilityRestrictionPassed(AbilityData ability)
-        {
-            var unit = ability?.Caster;
-            if (unit == null) return false;
-            var part = unit.Unit?.Get<UnitPartSpheres>();
-            if (part == null || !part.TraditionLocked) return false;
-            return SpheresRules.HasEnoughSP(unit, SphereIds.Enhancement, CalculateCost(ability));
-        }
-
-        public override void Spend(AbilityData ability)
-        {
-            var unit = ability?.Caster;
-            if (unit == null) return;
-            SpheresRules.SpendSP(unit, SphereIds.Enhancement, CalculateCost(ability));
-        }
-    }
-
-    [Serializable]
-    public sealed class SphereEnhancementBuffData
-    {
-        [JsonProperty] public string EffectId = "";
-        [JsonProperty] public int CasterLevel = 1;
-        [JsonProperty] public int EquipBonus = 1;
-        [JsonProperty] public int CasterMsd = 11;
-        [JsonProperty] public ItemEntity EnchantedItem;
-        [JsonIgnore] internal ItemEnchantment AppliedEnchantment;
-    }
-
-    [AllowedOn(typeof(BlueprintBuff), false)]
-    [TypeId("b7a1c0034d9a4c1b8e21a00300000005")]
-    public sealed class SphereEnhancementBuffComponent : UnitBuffComponentDelegate<SphereEnhancementBuffData>,
-        IUnitEquipmentHandler, IUnitActiveEquipmentSetHandler, IGlobalSubscriber, ISubscriber
-    {
-        private IFxHandle m_BuffFxHandle;
-        private string m_BuffFxAssetId;
-
-        protected override void OnTurnOn() => ApplyEffect();
-        protected override void OnTurnOff() => RemoveEffect();
-
-        protected override void OnDeactivate()
-        {
-            if (Buff == null || !Buff.IsReapplying)
-                RemoveEffect();
-        }
-
-        public void HandleEquipmentSlotUpdated(ItemSlot slot, ItemEntity previousItem)
-        {
-            if (slot?.Owner != Owner) return;
-            if (SphereEnhancement.IsEquipmentEffect(Data.EffectId))
-                ApplyEffect();
-        }
-
-        public void HandleUnitChangeActiveEquipmentSet(UnitDescriptor unit)
-        {
-            if (unit != Owner) return;
-            if (SphereEnhancement.IsEquipmentEffect(Data.EffectId))
-                ApplyEffect();
-        }
-
-        internal void ConfigureAndApply(string effectId, int cl, int equipBonus, int casterMsd)
-        {
-            RemoveEffect();
-            Data.EffectId = effectId;
-            Data.CasterLevel = cl;
-            Data.EquipBonus = equipBonus;
-            Data.CasterMsd = casterMsd;
-            ApplyEffect();
-        }
-
-        private void ApplyEffect()
-        {
-            if (Owner == null || string.IsNullOrEmpty(Data.EffectId)) return;
-            RemoveEffect(keepFxIfSame: true);
-            EnsureBuffFx();
-
-            switch (Data.EffectId)
-            {
-                case SphereEnhancement.OptEquipMain:
-                case SphereEnhancement.OptEquipOff:
-                case SphereEnhancement.OptEquipArmor:
-                case SphereEnhancement.OptEquipShield:
-                    ApplyEquipmentEnchant();
-                    break;
-                case SphereEnhancement.OptMoveFast:
-                {
-                    int step = SphereEnhancement.GetSpeedStep(Data.CasterLevel);
-                    Owner.Stats.Speed.AddModifierUnique(step * 10, Runtime, ModifierDescriptor.Enhancement);
-                    Owner.Stats.GetStat(StatType.SkillMobility)?.AddModifierUnique(step * 2, Runtime, ModifierDescriptor.Enhancement);
-                    Owner.Stats.GetStat(StatType.SkillAthletics)?.AddModifierUnique(step * 2, Runtime, ModifierDescriptor.Enhancement);
-                    break;
-                }
-                case SphereEnhancement.OptMoveSlow:
-                {
-                    var part = Owner.Ensure<UnitPartSphereMovementAlter>();
-                    part.SlowCount++;
-                    part.SlowCasterMsd = Math.Max(part.SlowCasterMsd, Data.CasterMsd);
-                    Owner.Stats.Speed.UpdateValue();
-                    break;
-                }
-                case SphereEnhancement.OptMentalInt:
-                    Owner.Stats.Intelligence.AddModifierUnique(SphereEnhancement.GetAbilityScoreBonus(Data.CasterLevel), Runtime, ModifierDescriptor.Enhancement);
-                    break;
-                case SphereEnhancement.OptMentalWis:
-                    Owner.Stats.Wisdom.AddModifierUnique(SphereEnhancement.GetAbilityScoreBonus(Data.CasterLevel), Runtime, ModifierDescriptor.Enhancement);
-                    break;
-                case SphereEnhancement.OptMentalCha:
-                    Owner.Stats.Charisma.AddModifierUnique(SphereEnhancement.GetAbilityScoreBonus(Data.CasterLevel), Runtime, ModifierDescriptor.Enhancement);
-                    break;
-                case SphereEnhancement.OptPhysStr:
-                    Owner.Stats.Strength.AddModifierUnique(SphereEnhancement.GetAbilityScoreBonus(Data.CasterLevel), Runtime, ModifierDescriptor.Enhancement);
-                    break;
-                case SphereEnhancement.OptPhysDex:
-                    Owner.Stats.Dexterity.AddModifierUnique(SphereEnhancement.GetAbilityScoreBonus(Data.CasterLevel), Runtime, ModifierDescriptor.Enhancement);
-                    break;
-                case SphereEnhancement.OptPhysCon:
-                    Owner.Stats.Constitution.AddModifierUnique(SphereEnhancement.GetAbilityScoreBonus(Data.CasterLevel), Runtime, ModifierDescriptor.Enhancement);
-                    break;
-            }
-        }
-
-        private void EnsureBuffFx()
-        {
-            if (Owner?.View == null || Owner.State.IsDead) return;
-            var link = SphereEnhancement.GetEffectFx(Data.EffectId)?.BuffFx;
-            if (link == null || string.IsNullOrEmpty(link.AssetId))
-            {
-                DestroyBuffFx();
-                return;
-            }
-            if (m_BuffFxHandle != null && !m_BuffFxHandle.IsDestroyed && m_BuffFxAssetId == link.AssetId)
-                return;
-
-            DestroyBuffFx();
-            try
-            {
-                var prefab = link.Load();
-                if (prefab == null) return;
-                var handle = FxHelper.SpawnFxOnUnit(prefab, Owner.View);
-                if (handle != null)
-                {
-                    m_BuffFxHandle = handle;
-                    m_BuffFxAssetId = link.AssetId;
-                }
-            }
-            catch { }
-        }
-
-        private void DestroyBuffFx()
-        {
-            if (m_BuffFxHandle != null)
-            {
-                try { FxHelper.Destroy(m_BuffFxHandle); } catch { }
-                m_BuffFxHandle = null;
-            }
-            m_BuffFxAssetId = null;
-        }
-
-        private void RemoveEffect(bool keepFxIfSame = false)
-        {
-            if (Owner == null) return;
-
-            var desiredFxId = keepFxIfSame ? SphereEnhancement.GetEffectFx(Data.EffectId)?.BuffFx?.AssetId : null;
-            if (!keepFxIfSame || m_BuffFxAssetId != desiredFxId)
-                DestroyBuffFx();
-
-            if (Data.AppliedEnchantment != null)
-            {
-                try
-                {
-                    Data.AppliedEnchantment.Owner?.RemoveEnchantment(Data.AppliedEnchantment);
-                }
-                catch { }
-                Data.AppliedEnchantment = null;
-                Data.EnchantedItem = null;
-            }
-
-            Owner.Stats?.Speed?.RemoveModifiersFrom(Runtime);
-            Owner.Stats?.GetStat(StatType.SkillMobility)?.RemoveModifiersFrom(Runtime);
-            Owner.Stats?.GetStat(StatType.SkillAthletics)?.RemoveModifiersFrom(Runtime);
-            Owner.Stats?.Intelligence?.RemoveModifiersFrom(Runtime);
-            Owner.Stats?.Wisdom?.RemoveModifiersFrom(Runtime);
-            Owner.Stats?.Charisma?.RemoveModifiersFrom(Runtime);
-            Owner.Stats?.Strength?.RemoveModifiersFrom(Runtime);
-            Owner.Stats?.Dexterity?.RemoveModifiersFrom(Runtime);
-            Owner.Stats?.Constitution?.RemoveModifiersFrom(Runtime);
-
-            var part = Owner?.Get<UnitPartSphereMovementAlter>();
-            if (part != null && Data.EffectId == SphereEnhancement.OptMoveSlow && part.SlowCount > 0)
-            {
-                part.SlowCount--;
-                if (part.SlowCount <= 0)
-                {
-                    part.SlowCount = 0;
-                    part.SlowCasterMsd = 0;
-                    part.LastCheckedTurnRound = -1;
-                    part.FiveFootStepProvoked = false;
-                }
-                Owner.Stats?.Speed?.UpdateValue();
-            }
-        }
-
-        private void ApplyEquipmentEnchant()
-        {
-            if (Owner?.Body == null || Context == null) return;
-            int idx = Math.Max(0, Math.Min(5, Data.EquipBonus - 1));
-
-            if (Data.EffectId == SphereEnhancement.OptEquipMain || Data.EffectId == SphereEnhancement.OptEquipOff)
-            {
-                var hand = Data.EffectId == SphereEnhancement.OptEquipOff ? Owner.Body.SecondaryHand : Owner.Body.PrimaryHand;
-                ItemEntity weapon = hand?.MaybeWeapon;
-                if (weapon == null && hand?.MaybeShield?.WeaponComponent != null)
-                    weapon = hand.MaybeShield.WeaponComponent;
-                if (weapon == null) return;
-
-                var bpEnch = SphereEnhancement.WeaponEnchantments?[idx];
-                if (bpEnch == null) return;
-                Data.EnchantedItem = weapon;
-                Data.AppliedEnchantment = weapon.AddEnchantment(bpEnch, Context, null);
-                return;
-            }
-
-            ItemEntityArmor armor = null;
-            if (Data.EffectId == SphereEnhancement.OptEquipArmor)
-                armor = Owner.Body.Armor?.MaybeArmor;
-            else if (Data.EffectId == SphereEnhancement.OptEquipShield)
-                armor = Owner.Body.SecondaryHand?.MaybeShield?.ArmorComponent;
-
-            if (armor == null) return;
-            var bpArmorEnch = SphereEnhancement.ArmorEnchantments?[idx];
-            if (bpArmorEnch == null) return;
-            Data.EnchantedItem = armor;
-            Data.AppliedEnchantment = armor.AddEnchantment(bpArmorEnch, Context, null);
-        }
-    }
-
-    [TypeId("b7a1c0034d9a4c1b8e21a00300000006")]
-    public sealed class ContextActionSphereEnhance : ContextAction
-    {
-        public string FallbackEffectId = SphereEnhancement.OptEquipMain;
-
-        public override string GetCaption() => "附魔魔域：结附";
-
-        public override void RunAction()
-        {
-            var caster = Context?.MaybeCaster;
-            var primaryTarget = Target?.Unit;
-            if (caster?.Descriptor == null || primaryTarget?.Descriptor == null) return;
-
-            var recipe = SphereEnhancement.ResolveRecipe(caster.Descriptor, Context?.SourceAbility, FallbackEffectId);
-            ExecuteEnhance(Context, caster, primaryTarget, recipe);
-        }
-
-        internal static void ExecuteEnhance(MechanicsContext context, UnitEntityData caster, UnitEntityData primaryTarget, SphereAbilityRecipe recipe)
-        {
-            if (context == null || caster?.Descriptor == null || primaryTarget?.Descriptor == null || recipe == null) return;
-
-            int cl = context.Params?.CasterLevel ?? SpheresRules.GetSphereCasterLevel(caster.Descriptor, SphereIds.Enhancement);
-            int dc = context.Params?.DC ?? SpheresRules.GetSphereDC(caster.Descriptor, SphereIds.Enhancement);
-            int equipBonus = SphereEnhancement.GetEquipmentEnhancementBonus(caster.Descriptor, cl);
-            int msd = SpheresRules.GetMSD(caster.Descriptor);
-
-            string effect1 = recipe.GetSelection("Effect1", "");
-            if (string.IsNullOrEmpty(effect1))
-                effect1 = SphereEnhancement.OptEquipMain;
-            string effect2 = recipe.GetSelection("Effect2", "");
-
-            bool hasDeep = SphereEnhancement.DeepTalent != null && caster.Descriptor.HasFact(SphereEnhancement.DeepTalent);
-            bool hasGreater = SphereEnhancement.GreaterTalent != null && caster.Descriptor.HasFact(SphereEnhancement.GreaterTalent);
-            bool hasEquip = SphereEnhancement.IsEquipmentEffect(effect1) || (!string.IsNullOrEmpty(effect2) && SphereEnhancement.IsEquipmentEffect(effect2));
-
-            bool isDeepTwoRounds = hasDeep && recipe.HasFlag("DeepTwoRounds");
-            bool isNoConc = !isDeepTwoRounds && recipe.HasFlag("NoConcentration");
-            bool isConcentration = !isDeepTwoRounds && !isNoConc;
-
-            TimeSpan? duration;
-            if (isDeepTwoRounds)
-            {
-                int rounds = context.HasMetamagic(Metamagic.Extend) ? 4 : 2;
-                duration = TimeSpan.FromSeconds(rounds * 6);
-            }
-            else if (isNoConc)
-            {
-                double baseMinutes;
-                if (hasEquip && hasGreater && hasDeep)
-                    baseMinutes = Math.Max(1, cl) * 60.0;
-                else if ((hasEquip && hasGreater) || hasDeep)
-                    baseMinutes = Math.Max(1, cl) * 10.0;
-                else
-                    baseMinutes = Math.Max(1, cl);
-
-                if (context.HasMetamagic(Metamagic.Extend))
-                    baseMinutes *= 2.0;
-
-                duration = TimeSpan.FromMinutes(baseMinutes);
-            }
-            else
-            {
-                duration = null; // Maintained via SphereConcentrationManager
-            }
-
-            if (isConcentration)
-            {
-                int lingerSeconds = hasDeep ? 12 : 0;
-                string label = string.IsNullOrEmpty(effect2)
-                    ? SphereEnhancement.EffectLabel(effect1)
-                    : $"{SphereEnhancement.EffectLabel(effect1)} + {SphereEnhancement.EffectLabel(effect2)}";
-                SphereConcentrationManager.BeginConcentration(caster, context.SourceAbilityContext?.Ability, label, 0, null, lingerSeconds);
-            }
-
-            var targets = GatherTargets(caster, primaryTarget, recipe.HasFlag("Mass"), cl, context);
-            foreach (var target in targets)
-            {
-                if (target?.Descriptor == null || target.Descriptor.State.IsDead) continue;
-
-                if (target.IsEnemy(caster))
-                {
-                    var sr = context.TriggerRule(new RuleSpellResistanceCheck(context, target));
-                    if (sr.IsSpellResisted) continue;
-
-                    var save = context.TriggerRule(new RuleSavingThrow(target, SavingThrowType.Will, dc));
-                    if (context.HasMetamagic(Metamagic.Persistent) && !save.Success)
-                        save = context.TriggerRule(new RuleSavingThrow(target, SavingThrowType.Will, dc) { PersistentSpell = true });
-                    if (save.Success) continue;
-                }
-
-                ApplySingleEffect(context, caster, target, effect1, isPrimarySlot: true, duration, cl, equipBonus, msd, isConcentration);
-                SphereEnhancement.SpawnEffectCastFx(effect1, target);
-                if (!string.IsNullOrEmpty(effect2) && effect2 != effect1)
-                {
-                    ApplySingleEffect(context, caster, target, effect2, isPrimarySlot: false, duration, cl, equipBonus, msd, isConcentration);
-                    string fx1 = SphereEnhancement.GetEffectFx(effect1)?.CastFx?.AssetId;
-                    string fx2 = SphereEnhancement.GetEffectFx(effect2)?.CastFx?.AssetId;
-                    if (!string.IsNullOrEmpty(fx2) && fx2 != fx1)
-                        SphereEnhancement.SpawnEffectCastFx(effect2, target);
-                }
-            }
-        }
-
-        private static void ApplySingleEffect(
-            MechanicsContext context,
-            UnitEntityData caster,
-            UnitEntityData target,
-            string effectId,
-            bool isPrimarySlot,
-            TimeSpan? duration,
-            int cl,
-            int equipBonus,
-            int msd,
-            bool registerToConcentration)
-        {
-            var buffBp = SphereEnhancement.IsDebuffEffect(effectId)
-                ? SphereEnhancement.EnhanceBuffDebuff
-                : (isPrimarySlot ? SphereEnhancement.EnhanceBuffPrimary : SphereEnhancement.EnhanceBuffSecondary);
-            if (buffBp == null) return;
-
-            var buff = target.Descriptor.AddBuff(buffBp, context, duration);
-            if (buff == null) return;
-
-            foreach (var c in buff.Components)
-            {
-                if (c is EntityFactComponent entityComp && entityComp.SourceBlueprintComponent is SphereEnhancementBuffComponent)
-                {
-                    var dataProp = entityComp.GetType().GetProperty("Data", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                    if (dataProp?.GetValue(entityComp) is SphereEnhancementBuffData data)
-                    {
-                        data.EffectId = effectId;
-                        data.CasterLevel = cl;
-                        data.EquipBonus = equipBonus;
-                        data.CasterMsd = msd;
-                    }
-                    entityComp.TurnOff();
-                    entityComp.TurnOn();
-                }
-            }
-
-            if (registerToConcentration)
-                SphereConcentrationManager.RegisterBuff(caster, buff);
-        }
-
-        private static List<UnitEntityData> GatherTargets(UnitEntityData caster, UnitEntityData primaryTarget, bool isMass, int cl, MechanicsContext context)
-        {
-            var result = new List<UnitEntityData> { primaryTarget };
-            if (!isMass) return result;
-
-            int extraMax = SphereEnhancement.GetMassExtraTargets(cl);
-            bool targetIsEnemy = primaryTarget.IsEnemy(caster);
-            var rangeFeet = new Feet(25 + 5 * (Math.Max(0, cl) / 2));
-            if (context.HasMetamagic(Metamagic.Reach))
-                rangeFeet = new Feet(100 + 10 * cl);
-
-            float maxDist = rangeFeet.Meters + caster.View.Corpulence;
-            var candidates = Game.Instance.State.Units
-                .Where(u => u != null && u != primaryTarget && !u.Descriptor.State.IsDead &&
-                            u.IsInCombat == primaryTarget.IsInCombat &&
-                            u.IsEnemy(caster) == targetIsEnemy &&
-                            caster.DistanceTo(u) <= maxDist + u.View.Corpulence)
-                .OrderBy(u => u.DistanceTo(primaryTarget))
-                .Take(extraMax);
-
-            result.AddRange(candidates);
-            return result;
-        }
-    }
-
-    internal sealed class EnhancementWorkbenchProvider : ISphereWorkbenchProvider
-    {
-        public string SphereId => SphereIds.Enhancement;
-        public string DisplayName => "附魔魔域";
-
-        public bool IsUnlocked(UnitDescriptor unit) => SpheresCore.HasEnhancementSphere(unit);
-
-        public SphereAbilityRecipe CreateDefaultRecipe() => SphereEnhancement.CreateDefaultRecipe();
-
-        public void NormalizeRecipe(UnitDescriptor unit, SphereAbilityRecipe recipe) =>
-            SphereEnhancement.NormalizeRecipe(unit, recipe);
-
-        public IReadOnlyList<WorkbenchTemplateOption> GetTemplates(UnitDescriptor unit) =>
-            new[]
-            {
-                new WorkbenchTemplateOption("Enhance", "结附（基础底板）", "近距标准动作结附，可通过下方子选项决定具体强化或削弱效果")
-            };
-
-        public IReadOnlyList<WorkbenchChoiceGroup> GetChoiceGroups(UnitDescriptor unit, SphereAbilityRecipe recipe)
-        {
-            var groups = new List<WorkbenchChoiceGroup>();
-
-            var items1 = new List<WorkbenchOptionItem>();
-            foreach (var eid in SphereEnhancement.AllEffectIds)
-            {
-                if (!SphereEnhancement.HasEffectUnlocked(unit, eid)) continue;
-                items1.Add(new WorkbenchOptionItem(eid, SphereEnhancement.EffectLabel(eid), SphereEnhancement.EffectShortDescription(eid), 0));
-            }
-            groups.Add(new WorkbenchChoiceGroup("Effect1", "主结附效果", false, "", items1));
-
-            if (SphereEnhancement.DualTalent != null && unit != null && unit.HasFact(SphereEnhancement.DualTalent))
-            {
-                string e1 = recipe?.GetSelection("Effect1", "") ?? "";
-                if (!string.IsNullOrEmpty(e1))
-                {
-                    var items2 = new List<WorkbenchOptionItem>();
-                    foreach (var eid in SphereEnhancement.AllEffectIds)
-                    {
-                        if (eid == e1 || !SphereEnhancement.HasEffectUnlocked(unit, eid)) continue;
-                        if (!SphereEnhancement.IsSameEffectGroup(e1, eid)) continue;
-                        items2.Add(new WorkbenchOptionItem(eid, SphereEnhancement.EffectLabel(eid),
-                            "双重附魔第二效果（+1 SP，仅限同一结附）：" + SphereEnhancement.EffectShortDescription(eid), 1));
-                    }
-                    if (items2.Count > 0)
-                        groups.Add(new WorkbenchChoiceGroup("Effect2", "双重附魔副效果 (+1 SP)", true, "无", items2));
-                }
-            }
-
-            return groups;
-        }
-
-        public IReadOnlyList<WorkbenchOptionItem> GetToggleOptions(UnitDescriptor unit, SphereAbilityRecipe recipe)
-        {
-            var list = new List<WorkbenchOptionItem>
-            {
-                new WorkbenchOptionItem("NoConcentration", "免专注持续 (+1 SP)", "消耗 1 点魔力点免除专注，持续 1 分钟/CL（深度附魔或高等装备为 10 分钟/CL，兼具为 1 小时/CL）", 1)
-            };
-
-            if (SphereEnhancement.DeepTalent != null && unit != null && unit.HasFact(SphereEnhancement.DeepTalent))
-            {
-                list.Add(new WorkbenchOptionItem("DeepTwoRounds", "深度附魔：直接持续 2 轮 (+0 SP)",
-                    "无需维持专注且不额外消耗魔力点，结附直接持续 2 轮（与「免专注持续」互斥）", 0));
-            }
-
-            if (SphereEnhancement.MassTalent != null && unit != null && unit.HasFact(SphereEnhancement.MassTalent))
-            {
-                list.Add(new WorkbenchOptionItem("Mass", "群体附魔 (+1 SP)",
-                    "额外消耗 1 点魔力点，额外影响近距内至多 1/2 CL（最低 1 个）名同阵营目标", 1));
-            }
-
-            return list;
-        }
-
-        public int CalculateCost(UnitDescriptor unit, SphereAbilityRecipe recipe) =>
-            SphereEnhancement.CalculateRecipeCost(unit, recipe);
-
-        public bool IsFullRound(UnitDescriptor unit, SphereAbilityRecipe recipe) => false;
-
-        public string DescribeRecipe(UnitDescriptor unit, SphereAbilityRecipe recipe) =>
-            SphereEnhancement.DescribeRecipe(unit, recipe);
-
-        public Sprite GetIcon(SphereAbilityRecipe recipe)
-        {
-            string e1 = recipe?.GetSelection("Effect1", "");
-            return SphereEnhancement.GetEffectIcon(string.IsNullOrEmpty(e1) ? SphereEnhancement.OptEquipMain : e1);
-        }
-
-        public int GetCustomSlotCount(string templateKey) => SphereEnhancement.CustomSlotsCount;
-
-        public BlueprintAbility GetCustomSlotBlueprint(string templateKey, int slotIndex) =>
-            SphereEnhancement.GetCustomSlotBlueprint(slotIndex);
-
-        public void ExecuteRecipe(SphereAbilityRecipe recipe, MechanicsContext context, TargetWrapper target) =>
-            ContextActionSphereEnhance.ExecuteEnhance(context, context?.MaybeCaster, target?.Unit, recipe);
     }
 }

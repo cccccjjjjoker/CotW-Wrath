@@ -130,5 +130,10 @@
     <EmbeddedResource Include="assets/EldritchTapestry.png" LogicalName="CotW.EldritchTapestry.png" />
     <EmbeddedResource Include="assets/QuiescentWeaving.png" LogicalName="CotW.QuiescentWeaving.png" />
     <EmbeddedResource Include="assets/ArcaneBoost.png" LogicalName="CotW.ArcaneBoost.png" />
+    <EmbeddedResource Include="assets/BleedingAttack.png" LogicalName="CotW.BleedingAttack.png" />
+    <EmbeddedResource Include="assets/CorrosiveWeapon.png" LogicalName="CotW.CorrosiveWeapon.png" />
+    <EmbeddedResource Include="assets/SonicWeapon.png" LogicalName="CotW.SonicWeapon.png" />
+    <EmbeddedResource Include="assets/ForceWeapon.png" LogicalName="CotW.ForceWeapon.png" />
+    <EmbeddedResource Include="assets/SuperiorReflexes.png" LogicalName="CotW.SuperiorReflexes.png" />
   </ItemGroup>
 </Project>

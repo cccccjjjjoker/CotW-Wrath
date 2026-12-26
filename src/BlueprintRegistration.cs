@@ -223,7 +223,12 @@ namespace CallOfTheWild.Wrath.Prototype
             RegisterModule(SphereConcentration.ModuleName, () => SphereConcentration.Register(cache), report);
             RegisterModule(SphereDestruction.ModuleName, () => SphereDestruction.Register(cache), report);
             RegisterModule(SphereEnhancement.ModuleName, () => SphereEnhancement.Register(cache), report);
+            RegisterModule(SphereCreation.ModuleName, () => SphereCreation.Register(cache), report);
+            RegisterModule(SphereProtection.ModuleName, () => SphereProtection.Register(cache), report);
+            RegisterModule(SphereDestructionAdmixtureFeats.ModuleName, () => SphereDestructionAdmixtureFeats.Register(cache), report);
             RegisterModule(Incanter.ModuleName, () => Incanter.Register(cache), report);
+            RegisterModule(MightCore.ModuleName, () => MightCore.Register(cache), report);
+            RegisterModule(Conscript.ModuleName, () => Conscript.Register(cache), report);
             RegisterModule(Chameleon.ModuleName, () => Chameleon.Register(cache), report);
             RegisterModule(WarHulk.ModuleName, () => WarHulk.Register(cache), report);
             RegisterModule(Twinweave.ModuleName, () => Twinweave.Register(cache), report);

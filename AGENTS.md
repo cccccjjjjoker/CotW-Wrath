@@ -41,3 +41,12 @@
 15. 开新功能前先查GitHub已有提交、PR（含已关闭入口）、分支、必要的fork和施工认领，确认别人是否已完成或正在做；不能只看main或搜索索引。别人已完成的优先复用，不另起重复实现；别人正在做的范围不得接手、修改或重复开发，除非用户明确要求介入。不因估计对方能力不足或进度慢而自动接管，遇到重叠改选其他内容。
 16. 用户明确认可他人的实机测试结果时，接受该结果，不追加重复验证；保留“对方实机确认、尚未合入”与“本机已亲测”的区别。后续实际整合只做必要冲突处理、编译和包内DLL核对；若另改行为，只检查真正受影响的范围。
 
+## 辅助工具：PathfinderToolkit（源码上两级 `work/PathfinderToolkit`）
+
+如本机 `../work/PathfinderToolkit`（或已接入 `pathfinder-toolkit` MCP）存在，可优先用于离线只读查询与静态分析：
+
+- **查原版 API 签名**：优先使用 `py -3.13 src/Metadata/api.py WOTR find <符号>`（或对应 MCP 工具），避免手动翻找散落的反编译文件。
+- **查 Mod 补丁冲突**：使用 `py -3.13 -B src/Metadata/patch_map.py WOTR --only-overlaps` 静态扫描已安装 Mod 的 Harmony 方法重载重叠与 Owlcat `BlueprintPatches` 字段冲突。
+- **格式与索引边界**：主项目采用 Owlcat 原生 Modification 入口，`modcheck.py` 仅适用于带 `Info.json` 的 UMM 子模块/外部 Mod；蓝图索引（`pfkit_blueprints`）需先配置 `WOTR_BLUEPRINTS` 并建库后方可使用。
+- **严禁真机控制**：遵循本文件第 10 条“不启动游戏或 UMM”原则，禁止调用 `PathfinderBridge`、`SaveCycle.ps1`、`pfkit_run` 或任何会拉起游戏的 MCP 控制工具。
+

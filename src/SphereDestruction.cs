@@ -56,7 +56,7 @@ using static CallOfTheWild.Wrath.Prototype.PsychicAssets;
 
 namespace CallOfTheWild.Wrath.Prototype
 {
-    internal static class SphereDestruction
+    internal static partial class SphereDestruction
     {
         internal const string ModuleName = "Spheres of Power: Destruction Sphere";
         internal const int CustomSlotsPerShape = 4;
@@ -122,8 +122,8 @@ namespace CallOfTheWild.Wrath.Prototype
         private static Sprite iconFire;
         private static Sprite iconForce;
 
-        internal static readonly string[] BlastTypes = { "Bludgeoning", "Acid", "Cold", "Electricity", "Fire", "Force" };
-        internal static readonly string[] BlastShapes = { "Ray", "Touch", "ExplosiveOrb", "SculptCone", "SculptLine", "Chain", "EnergyAura" };
+        internal static readonly string[] BlastTypes = { "Bludgeoning", "Acid", "Cold", "Electricity", "Fire", "Force", "Attracting", "Alkali", "Adhesive", "Blinding", "Corrosive", "Drenching", "Freezing", "Blistering", "Incandescent", "Invigorating", "Gloom", "Gore", "Nether", "Radiant", "Searing", "Shock", "Shrapnel", "Stone", "Sweltering", "Tenebrous" };
+        internal static readonly string[] BlastShapes = { "Ray", "Touch", "ExplosiveOrb", "SculptCone", "SculptLine", "Chain", "EnergyAura", "EnergySatellite", "EnergyStrike", "EnergySphere", "EnergyBeam", "Rebuff", "EnergyLeap", "EnergyWall", "BlastSalvo" };
 
         private static readonly List<SphereTalentEntry> TalentCatalogue = new List<SphereTalentEntry>();
 
@@ -145,11 +145,36 @@ namespace CallOfTheWild.Wrath.Prototype
         {
             switch (typeId)
             {
-                case "Acid": return iconAcid ?? iconBludgeon;
-                case "Cold": return iconCold ?? iconBludgeon;
-                case "Electricity": return iconElec ?? iconBludgeon;
-                case "Fire": return iconFire ?? iconBludgeon;
-                case "Force": return iconForce ?? iconBludgeon;
+                case "Acid":
+                case "Alkali":
+                case "Adhesive":
+                case "Corrosive":
+                    return iconAcid ?? iconBludgeon;
+                case "Cold":
+                case "Drenching":
+                case "Freezing":
+                    return iconCold ?? iconBludgeon;
+                case "Electricity":
+                case "Attracting":
+                case "Shock":
+                    return iconElec ?? iconBludgeon;
+                case "Fire":
+                case "Blistering":
+                case "Incandescent":
+                case "Searing":
+                case "Sweltering":
+                    return iconFire ?? iconBludgeon;
+                case "Force":
+                case "Invigorating":
+                case "Gloom":
+                case "Nether":
+                case "Tenebrous":
+                    return iconForce ?? iconBludgeon;
+                case "Blinding":
+                case "Radiant":
+                case "Gore":
+                case "Shrapnel":
+                case "Stone":
                 default: return iconBludgeon;
             }
         }
@@ -164,6 +189,26 @@ namespace CallOfTheWild.Wrath.Prototype
                 case "Electricity": return "电流轰击";
                 case "Fire": return "火焰轰击";
                 case "Force": return "力场轰击";
+                case "Attracting": return "引电轰击";
+                case "Alkali": return "碱性轰击";
+                case "Adhesive": return "黏液轰击";
+                case "Blinding": return "炫目轰击";
+                case "Corrosive": return "腐蚀轰击";
+                case "Drenching": return "浸寒轰击";
+                case "Freezing": return "冻脆轰击";
+                case "Blistering": return "暴晒轰击";
+                case "Incandescent": return "炽日轰击";
+                case "Invigorating": return "生机轰击";
+                case "Gloom": return "暗蚀轰击";
+                case "Gore": return "血腥轰击";
+                case "Nether": return "冥魂轰击";
+                case "Radiant": return "镭射轰击";
+                case "Searing": return "灼热轰击";
+                case "Shock": return "休克轰击";
+                case "Shrapnel": return "碎片轰击";
+                case "Stone": return "岩石轰击";
+                case "Sweltering": return "酷热轰击";
+                case "Tenebrous": return "晦暗轰击";
                 default: return typeId;
             }
         }
@@ -179,6 +224,14 @@ namespace CallOfTheWild.Wrath.Prototype
                 case "SculptLine": return "雕刻线形";
                 case "Chain": return "链式轰击";
                 case "EnergyAura": return "能量光环";
+                case "EnergySatellite": return "能量卫星";
+                case "EnergyStrike": return "聚能打击";
+                case "EnergySphere": return "能量法球";
+                case "EnergyBeam": return "能量光束";
+                case "Rebuff": return "斥退";
+                case "EnergyLeap": return "能量跃迁";
+                case "EnergyWall": return "能量墙";
+                case "BlastSalvo": return "复数轰击";
                 default: return shapeId;
             }
         }
@@ -194,6 +247,26 @@ namespace CallOfTheWild.Wrath.Prototype
                 case "Electricity": return ElectricBlastTalent != null && unit.HasFact(ElectricBlastTalent);
                 case "Fire": return FireBlastTalent != null && unit.HasFact(FireBlastTalent);
                 case "Force": return ForceBlastTalent != null && unit.HasFact(ForceBlastTalent);
+                case "Attracting": return AttractingBlastTalent != null && unit.HasFact(AttractingBlastTalent);
+                case "Alkali": return AlkaliBlastTalent != null && unit.HasFact(AlkaliBlastTalent);
+                case "Adhesive": return AdhesiveBlastTalent != null && unit.HasFact(AdhesiveBlastTalent);
+                case "Blinding": return BlindingBlastTalent != null && unit.HasFact(BlindingBlastTalent);
+                case "Corrosive": return CorrosiveBlastTalent != null && unit.HasFact(CorrosiveBlastTalent);
+                case "Drenching": return DrenchingBlastTalent != null && unit.HasFact(DrenchingBlastTalent);
+                case "Freezing": return FreezingBlastTalent != null && unit.HasFact(FreezingBlastTalent);
+                case "Blistering": return BlisteringBlastTalent != null && unit.HasFact(BlisteringBlastTalent);
+                case "Incandescent": return IncandescentBlastTalent != null && unit.HasFact(IncandescentBlastTalent);
+                case "Invigorating": return InvigoratingBlastTalent != null && unit.HasFact(InvigoratingBlastTalent);
+                case "Gloom": return GloomBlastTalent != null && unit.HasFact(GloomBlastTalent);
+                case "Gore": return GoreBlastTalent != null && unit.HasFact(GoreBlastTalent);
+                case "Nether": return NetherBlastTalent != null && unit.HasFact(NetherBlastTalent);
+                case "Radiant": return RadiantBlastTalent != null && unit.HasFact(RadiantBlastTalent);
+                case "Searing": return SearingBlastTalent != null && unit.HasFact(SearingBlastTalent);
+                case "Shock": return ShockBlastTalent != null && unit.HasFact(ShockBlastTalent);
+                case "Shrapnel": return ShrapnelBlastTalent != null && unit.HasFact(ShrapnelBlastTalent);
+                case "Stone": return StoneBlastTalent != null && unit.HasFact(StoneBlastTalent);
+                case "Sweltering": return SwelteringBlastTalent != null && unit.HasFact(SwelteringBlastTalent);
+                case "Tenebrous": return TenebrousBlastTalent != null && unit.HasFact(TenebrousBlastTalent);
                 default: return false;
             }
         }
@@ -202,11 +275,26 @@ namespace CallOfTheWild.Wrath.Prototype
         {
             switch (typeId)
             {
-                case "Acid": return SpellDescriptor.Acid;
-                case "Cold": return SpellDescriptor.Cold;
-                case "Electricity": return SpellDescriptor.Electricity;
-                case "Fire": return SpellDescriptor.Fire;
-                case "Force": return SpellDescriptor.Force;
+                case "Acid":
+                case "Alkali":
+                case "Adhesive":
+                case "Corrosive":
+                    return SpellDescriptor.Acid;
+                case "Cold":
+                case "Freezing":
+                    return SpellDescriptor.Cold;
+                case "Electricity":
+                case "Attracting":
+                case "Shock":
+                    return SpellDescriptor.Electricity;
+                case "Fire":
+                case "Blistering":
+                case "Searing":
+                case "Sweltering":
+                    return SpellDescriptor.Fire;
+                case "Force":
+                case "Invigorating":
+                    return SpellDescriptor.Force;
                 default: return SpellDescriptor.None;
             }
         }
@@ -254,6 +342,22 @@ namespace CallOfTheWild.Wrath.Prototype
                     return ChainBlastTalent != null && unit.HasFact(ChainBlastTalent);
                 case "EnergyAura":
                     return EnergyAuraTalent != null && unit.HasFact(EnergyAuraTalent);
+                case "EnergySatellite":
+                    return EnergySatelliteTalent != null && unit.HasFact(EnergySatelliteTalent);
+                case "EnergyStrike":
+                    return EnergyStrikeTalent != null && unit.HasFact(EnergyStrikeTalent);
+                case "EnergySphere":
+                    return EnergySphereTalent != null && unit.HasFact(EnergySphereTalent);
+                case "EnergyBeam":
+                    return EnergyBeamTalent != null && unit.HasFact(EnergyBeamTalent);
+                case "Rebuff":
+                    return RebuffTalent != null && unit.HasFact(RebuffTalent);
+                case "EnergyLeap":
+                    return EnergyLeapTalent != null && unit.HasFact(EnergyLeapTalent);
+                case "EnergyWall":
+                    return EnergyWallTalent != null && unit.HasFact(EnergyWallTalent);
+                case "BlastSalvo":
+                    return BlastSalvoTalent != null && unit.HasFact(BlastSalvoTalent);
                 default:
                     return false;
             }
@@ -314,30 +418,119 @@ namespace CallOfTheWild.Wrath.Prototype
 
             if (ExplosiveOrbTalent == null || unit == null || !unit.HasFact(ExplosiveOrbTalent) || recipe.TemplateKey != "ExplosiveOrb")
                 recipe.SetFlag("ExpandOrb", false);
+
+            if (PenetratingBlastTalent == null || unit == null || !unit.HasFact(PenetratingBlastTalent))
+                recipe.SetFlag("PenetratingEmpower", false);
+
+            if (GuidedBlastTalent == null || unit == null || !unit.HasFact(GuidedBlastTalent) || !IsAttackRollShape(recipe.TemplateKey))
+                recipe.SetFlag("GuidedBlast", false);
+
+            if (recipe.TemplateKey == "EnergySatellite")
+            {
+                recipe.SetFlag("GatherEnergy", false);
+                recipe.SetFlag("EnhanceDamage", false);
+                int maxSat = GetMaxSatellites(unit);
+                if (maxSat <= 1)
+                    recipe.SetFlag("MultiSatellite", false);
+                if (recipe.HasFlag("MultiSatellite") && maxSat > 1)
+                {
+                    for (int i = 2; i <= maxSat; i++)
+                    {
+                        string k1 = GetSatelliteTypeKey(i, 1);
+                        string v1 = recipe.GetSelection(k1, t1);
+                        if (string.IsNullOrEmpty(v1) || !HasBlastType(unit, v1))
+                            v1 = t1;
+                        recipe.SetSelection(k1, v1);
+
+                        string k2 = GetSatelliteTypeKey(i, 2);
+                        string v2 = recipe.GetSelection(k2, "");
+                        if (!hasAdmixture || string.IsNullOrEmpty(v2) || v2 == v1 || !HasBlastType(unit, v2))
+                            recipe.SetSelection(k2, "");
+                    }
+                }
+            }
+            else
+            {
+                recipe.SetFlag("MultiSatellite", false);
+            }
+
+            if (recipe.TemplateKey != "EnergySphere")
+                recipe.SetFlag("EnergySphereExtendDuration", false);
+
+            if (recipe.TemplateKey != "Rebuff")
+            {
+                recipe.SetFlag("RebuffSwift", false);
+                recipe.SetFlag("RebuffArea", false);
+            }
+
+            if (recipe.TemplateKey != "EnergyWall")
+            {
+                recipe.SetFlag("WallEnhanced", false);
+                recipe.SetFlag("WallDome", false);
+            }
+            else if (recipe.HasFlag("WallDome") && recipe.HasFlag("WallEnhanced"))
+            {
+                recipe.SetFlag("WallEnhanced", false);
+            }
+
+            if (recipe.TemplateKey != "BlastSalvo")
+            {
+                recipe.SetFlag("SalvoEmpower", false);
+                recipe.SetFlag("SalvoTouch", false);
+            }
+
+            SphereDestructionAdmixtureFeats.NormalizeBlastRecipe(unit, recipe);
         }
 
         internal static int CalculateRecipeCost(UnitDescriptor unit, SphereAbilityRecipe recipe, string overrideShape = null)
         {
             if (recipe == null) return 0;
+            string shape = overrideShape ?? recipe.TemplateKey;
+            if (shape == "EnergySatellite")
+                return CalculateEnergySatelliteCost(unit, recipe);
+
             int cost = 0;
             if (recipe.HasFlag("EnhanceDamage")) cost += 1;
             string t1 = recipe.GetSelection("BlastType1", "Bludgeoning");
-            if (t1 == "Force") cost += 1;
+            cost += GetBlastTypeExtraSpCost(t1);
 
-            string t2 = recipe.GetSelection("BlastType2", "");
-            bool hasAdmixture = AdmixtureTalent != null && unit != null && unit.HasFact(AdmixtureTalent)
-                && !string.IsNullOrEmpty(t2)
-                && t2 != t1
-                && HasBlastType(unit, t2);
-            if (hasAdmixture)
+            string activeAdmixFeat = SphereDestructionAdmixtureFeats.GetActiveMode(unit, recipe);
+            if (!string.IsNullOrEmpty(activeAdmixFeat))
             {
-                cost += 1;
-                if (t2 == "Force") cost += 1;
+                cost += SphereDestructionAdmixtureFeats.CalculateExtraSpCost(unit, recipe);
+            }
+            else
+            {
+                string t2 = recipe.GetSelection("BlastType2", "");
+                bool hasAdmixture = AdmixtureTalent != null && unit != null && unit.HasFact(AdmixtureTalent)
+                    && !string.IsNullOrEmpty(t2)
+                    && t2 != t1
+                    && HasBlastType(unit, t2);
+                if (hasAdmixture)
+                {
+                    cost += 1;
+                    cost += GetBlastTypeExtraSpCost(t2);
+                }
             }
 
-            string shape = overrideShape ?? recipe.TemplateKey;
-            if (shape == "SculptCone" || shape == "SculptLine" || shape == "Chain" || shape == "EnergyAura") cost += 1;
+            if (shape == "SculptCone" || shape == "SculptLine" || shape == "Chain" || shape == "EnergyAura" || shape == "EnergyBeam" || shape == "EnergyLeap") cost += 1;
             else if (shape == "ExplosiveOrb" && recipe.HasFlag("ExpandOrb")) cost += 1;
+            else if (shape == "EnergySphere" && recipe.HasFlag("EnergySphereExtendDuration")) cost += 1;
+            else if (shape == "Rebuff")
+            {
+                if (recipe.HasFlag("RebuffSwift")) cost += 1;
+                if (recipe.HasFlag("RebuffArea")) cost += 1;
+            }
+            else if (shape == "EnergyWall")
+            {
+                if (recipe.HasFlag("WallDome") || recipe.HasFlag("WallEnhanced")) cost += 1;
+            }
+            else if (shape == "BlastSalvo" && recipe.HasFlag("SalvoEmpower")) cost += 1;
+
+            if (recipe.HasFlag("PenetratingEmpower") && PenetratingBlastTalent != null && unit != null && unit.HasFact(PenetratingBlastTalent))
+                cost += 1;
+            if (recipe.HasFlag("GuidedBlast") && GuidedBlastTalent != null && unit != null && unit.HasFact(GuidedBlastTalent) && IsAttackRollShape(shape))
+                cost += 1;
 
             if (recipe.HasFlag("GatherEnergy") && GatherEnergyTalent != null && unit != null && unit.HasFact(GatherEnergyTalent))
                 cost = Math.Max(0, cost - 1);
@@ -350,6 +543,11 @@ namespace CallOfTheWild.Wrath.Prototype
             if (recipe == null) return BaseDesc;
             string shapeId = string.IsNullOrEmpty(recipe.TemplateKey) ? "Ray" : recipe.TemplateKey;
             int cl = SpheresRules.s_TooltipOverrideCL ?? (unit != null ? SpheresRules.GetSphereCasterLevel(unit, SphereIds.Destruction) : 1);
+            if (shapeId == "EnergySatellite")
+            {
+                int satDice = Math.Min(10, 1 + Math.Max(0, cl - 1) / 2);
+                return DescribeEnergySatelliteRecipe(unit, recipe, cl, satDice);
+            }
             bool enhanced = recipe.HasFlag("EnhanceDamage");
             int dice = enhanced ? Math.Max(2, cl) : Math.Min(10, 1 + Math.Max(0, cl - 1) / 2);
             int cost = CalculateRecipeCost(unit, recipe, shapeId);
@@ -357,7 +555,10 @@ namespace CallOfTheWild.Wrath.Prototype
             string t1 = recipe.GetSelection("BlastType1", "Bludgeoning");
             string t2 = recipe.GetSelection("BlastType2", "");
             string typeStr = BlastTypeLabel(t1);
-            if (!string.IsNullOrEmpty(t2) && t2 != t1)
+            string admixAddon = SphereDestructionAdmixtureFeats.DescribeAddon(unit, recipe);
+            if (!string.IsNullOrEmpty(admixAddon))
+                typeStr += " + " + admixAddon;
+            else if (!string.IsNullOrEmpty(t2) && t2 != t1)
                 typeStr += " + " + BlastTypeLabel(t2);
 
             string dmgText = shapeId == "EnergyAura" ? $"{dice} 点（最小伤害，{dice}d6 取 1）" : $"{dice}d6";
@@ -478,6 +679,16 @@ namespace CallOfTheWild.Wrath.Prototype
                         arr[i] = cache.Load(Id($"DestructionCustom_{shapeId}_{i}")) as BlueprintAbility;
                     CustomSlots[shapeId] = arr;
                 }
+                LoadEnergySatelliteCached(cache);
+                LoadBatchTalentsCached(cache);
+                LoadEnergeticResponseCached(cache);
+                LoadEnergySphereCached(cache);
+                LoadBatch2TalentsCached(cache);
+                LoadEnergyBeamCached(cache);
+                LoadRebuffAndLeapCached(cache);
+                LoadBatch3TalentsCached(cache);
+                LoadEnergyWallCached(cache);
+                LoadBlastSalvoCached(cache);
                 return;
             }
 
@@ -758,7 +969,18 @@ namespace CallOfTheWild.Wrath.Prototype
             BlastEnergyAura.EffectOnAlly = AbilityEffectOnUnit.Helpful;
             BlastEnergyAura.SpellResistance = false;
 
-            var children = new[] { BlastRay, BlastTouch, BlastOrb, BlastCone, BlastLine, BlastChain, BlastEnergyAura };
+            RegisterEnergySatelliteBlueprints(cache, f, reqBase, fireball, fireRay, rayProj);
+            RegisterBatchTalentsBlueprints(f, reqBase, acidRay, elecRay, fireRay);
+            RegisterEnergeticResponseBlueprints(f, reqBase, fireRay, touchWeapon);
+            RegisterEnergySphereBlueprints(f, reqBase, fireball, fireRay);
+            RegisterBatch2TalentsBlueprints(f, reqBase, acidRay, coldRay, fireRay, fireball);
+            RegisterEnergyBeamBlueprints(f, reqBase, fireRay);
+            RegisterRebuffAndLeapBlueprints(f, reqBase, fireball, fireRay);
+            RegisterBatch3TalentsBlueprints(f, reqBase, acidRay, elecRay, fireRay, fireball);
+            RegisterEnergyWallBlueprints(f, reqBase, fireball, fireRay);
+            RegisterBlastSalvoBlueprints(f, reqBase, fireRay, fireball, rayProj);
+
+            var children = new[] { BlastRay, BlastTouch, BlastOrb, BlastCone, BlastLine, BlastChain, BlastEnergyAura, BlastEnergySatellite, BlastEnergyStrike, BlastEnergySphere, BlastEnergyBeam, BlastRebuff, BlastEnergyLeap, BlastEnergyWall, BlastSalvo };
             Set(variantsComp, "m_Variants", children.Select(Ref<BlueprintAbilityReference>).ToArray());
             foreach (var child in children)
                 Set(child, "m_Parent", Ref<BlueprintAbilityReference>(BlastParent));
@@ -816,6 +1038,74 @@ namespace CallOfTheWild.Wrath.Prototype
                         deliveries = new BlueprintComponent[] { CopyData(chainDelivery) };
                         slotIcon = elecRay.Icon ?? fireball.Icon;
                     }
+                    else if (shapeId == "EnergySatellite")
+                    {
+                        deliveries = null;
+                        rng = AbilityRange.Personal;
+                        canTargetSelf = true;
+                        slotIcon = VengefulCometsIcon ?? fireball.Icon;
+                    }
+                    else if (shapeId == "EnergyStrike")
+                    {
+                        deliveries = null;
+                        rng = AbilityRange.Weapon;
+                        canTargetSelf = false;
+                        slotIcon = fireRay.Icon;
+                    }
+                    else if (shapeId == "EnergySphere")
+                    {
+                        deliveries = null;
+                        rng = AbilityRange.Close;
+                        canTargetPoint = true;
+                        canTargetSelf = true;
+                        slotIcon = fireball.Icon;
+                    }
+                    else if (shapeId == "EnergyBeam")
+                    {
+                        deliveries = null;
+                        rng = AbilityRange.Close;
+                        isAoE = true;
+                        canTargetPoint = true;
+                        canTargetSelf = false;
+                        slotIcon = fireRay.Icon;
+                    }
+                    else if (shapeId == "Rebuff")
+                    {
+                        deliveries = null;
+                        rng = AbilityRange.Close;
+                        isAoE = false;
+                        canTargetPoint = false;
+                        canTargetSelf = true;
+                        slotIcon = fireRay.Icon;
+                    }
+                    else if (shapeId == "EnergyLeap")
+                    {
+                        deliveries = null;
+                        rng = AbilityRange.Close;
+                        isAoE = true;
+                        canTargetPoint = true;
+                        canTargetSelf = false;
+                        slotIcon = fireball.Icon;
+                    }
+                    else if (shapeId == "EnergyWall")
+                    {
+                        deliveries = null;
+                        rng = AbilityRange.Close;
+                        isAoE = true;
+                        canTargetPoint = true;
+                        canTargetSelf = true;
+                        slotIcon = fireball.Icon;
+                    }
+                    else if (shapeId == "BlastSalvo")
+                    {
+                        var salvoSrc = BlastSalvo?.GetComponent<AbilityDeliverDestructionSalvo>();
+                        deliveries = salvoSrc != null ? new BlueprintComponent[] { CopyData(salvoSrc) } : null;
+                        rng = AbilityRange.Close;
+                        isAoE = false;
+                        canTargetPoint = false;
+                        canTargetSelf = false;
+                        slotIcon = fireRay.Icon;
+                    }
                     else // EnergyAura
                     {
                         deliveries = null;
@@ -833,9 +1123,9 @@ namespace CallOfTheWild.Wrath.Prototype
                             BaseDesc, slotIcon, rng, isAoE, shapeId, requiredFeature: null,
                             isCustomSlot: true, slotIndex: i);
                     slotAb.Type = AbilityType.Spell;
-                    if (shapeId == "EnergyAura")
+                    if (shapeId == "EnergyAura" || shapeId == "EnergySatellite")
                     {
-                        slotAb.ActionType = UnitCommand.CommandType.Move;
+                        slotAb.ActionType = shapeId == "EnergyAura" ? UnitCommand.CommandType.Move : UnitCommand.CommandType.Standard;
                         slotAb.Animation = UnitAnimationActionCastSpell.CastAnimationStyle.Self;
                         slotAb.CanTargetEnemies = false;
                         slotAb.CanTargetFriends = false;
@@ -843,6 +1133,42 @@ namespace CallOfTheWild.Wrath.Prototype
                         slotAb.CanTargetSelf = true;
                         slotAb.EffectOnEnemy = AbilityEffectOnUnit.None;
                         slotAb.EffectOnAlly = AbilityEffectOnUnit.Helpful;
+                        slotAb.SpellResistance = false;
+                    }
+                    else if (shapeId == "Rebuff")
+                    {
+                        slotAb.ActionType = UnitCommand.CommandType.Standard;
+                        slotAb.Animation = UnitAnimationActionCastSpell.CastAnimationStyle.Directional;
+                        slotAb.CanTargetEnemies = false;
+                        slotAb.CanTargetFriends = true;
+                        slotAb.CanTargetPoint = false;
+                        slotAb.CanTargetSelf = true;
+                        slotAb.EffectOnEnemy = AbilityEffectOnUnit.None;
+                        slotAb.EffectOnAlly = AbilityEffectOnUnit.Helpful;
+                        slotAb.SpellResistance = false;
+                    }
+                    else if (shapeId == "EnergyLeap")
+                    {
+                        slotAb.ActionType = UnitCommand.CommandType.Standard;
+                        slotAb.Animation = UnitAnimationActionCastSpell.CastAnimationStyle.Directional;
+                        slotAb.CanTargetEnemies = true;
+                        slotAb.CanTargetFriends = false;
+                        slotAb.CanTargetPoint = true;
+                        slotAb.CanTargetSelf = false;
+                        slotAb.EffectOnEnemy = AbilityEffectOnUnit.Harmful;
+                        slotAb.EffectOnAlly = AbilityEffectOnUnit.None;
+                        slotAb.SpellResistance = false;
+                    }
+                    else if (shapeId == "EnergyWall")
+                    {
+                        slotAb.ActionType = UnitCommand.CommandType.Standard;
+                        slotAb.Animation = UnitAnimationActionCastSpell.CastAnimationStyle.Directional;
+                        slotAb.CanTargetEnemies = true;
+                        slotAb.CanTargetFriends = true;
+                        slotAb.CanTargetPoint = true;
+                        slotAb.CanTargetSelf = true;
+                        slotAb.EffectOnEnemy = AbilityEffectOnUnit.Harmful;
+                        slotAb.EffectOnAlly = AbilityEffectOnUnit.Harmful;
                         slotAb.SpellResistance = false;
                     }
                     else
@@ -901,6 +1227,8 @@ namespace CallOfTheWild.Wrath.Prototype
                 "额外消耗 1 SP，对至多 1 + 1/2 CL（至少 2 个）目标依次进行远程接触攻击（间距不超过 10 尺 + 5 尺/5 CL），未命中、被抗力或未造成伤害则中断。", () => ChainBlastTalent, HasBase));
             AddEntry(new SphereTalentEntry("DestructionTalentEnergyAura", SphereIds.Destruction, "能量光环（轰击形状）",
                 "移动动作 +1 SP 开启，每回合结束对 5 尺 + 5 尺/10 CL 内敌对生物造成最小轰击伤害（反射豁免抵消），持续施法主属性调整值轮。", () => EnergyAuraTalent, HasBase));
+            AddEntry(new SphereTalentEntry("DestructionTalentEnergySatellite", SphereIds.Destruction, "能量卫星（轰击形状）",
+                "消耗 1 SP 凝聚 1 颗环绕自身的能量卫星（每 10 CL 上限 +1，持续 1 分钟/CL）。可整轮一次凝聚上限数量并分别指定类型。迅捷动作发射 1 颗或标准动作齐射全部（射程 5 + 5/2 CL 尺，反射豁免减半）。不可与聚集能量或强化伤害并用。", () => EnergySatelliteTalent, HasBase));
             AddEntry(new SphereTalentEntry("DestructionTalentExtendedRange", SphereIds.Destruction, "轰击及远（可学 2 次）",
                 "将破坏轰击射程提升 1 档（近距→中距→远距），最多可学 2 次。", () => ExtendedRangeTalent, HasBase));
             AddEntry(new SphereTalentEntry("DestructionTalentGatherEnergy", SphereIds.Destruction, "聚集能量",
@@ -913,6 +1241,15 @@ namespace CallOfTheWild.Wrath.Prototype
                 "未受轰击类型天赋修正的破坏轰击视为钝击、穿刺与挥砍伤害，且骰出的 1 或 2 视为 3。", () => CraftedBlastTalent, HasBase));
             AddEntry(new SphereTalentEntry("DestructionTalentFocusedBlast", SphereIds.Destruction, "收束轰击",
                 "未受轰击形状天赋修正的破坏轰击每个伤害骰获得 +1 额外伤害。", () => FocusedBlastTalent, HasBase));
+            RegisterBatchCatalogueEntries(AddEntry, HasBase);
+            RegisterEnergeticResponseCatalogueEntries(AddEntry, HasBase);
+            RegisterEnergySphereCatalogueEntries(AddEntry, HasBase);
+            RegisterBatch2CatalogueEntries(AddEntry, HasBase);
+            RegisterEnergyBeamCatalogueEntries(AddEntry, HasBase);
+            RegisterRebuffAndLeapCatalogueEntries(AddEntry, HasBase);
+            RegisterBatch3CatalogueEntries(AddEntry, HasBase);
+            RegisterEnergyWallCatalogueEntries(AddEntry, HasBase);
+            RegisterBlastSalvoCatalogueEntries(AddEntry, HasBase);
         }
 
         private static BlueprintFeature MakeTalent(PsychicAssets f, string token, string name, string desc, Prerequisite req)
@@ -972,1740 +1309,6 @@ namespace CallOfTheWild.Wrath.Prototype
             ab.AvailableMetamagic = SphereAvailableMetamagic;
             if (icon != null) Set(ab, "m_Icon", icon);
             return ab;
-        }
-
-        // ---------- Runtime helpers & Harmony patches ----------
-
-        [HarmonyPatch(typeof(AbilityData), nameof(AbilityData.Range), MethodType.Getter)]
-        private static class DestructionRangePatch
-        {
-            private static void Postfix(AbilityData __instance, ref AbilityRange __result)
-            {
-                if (__instance?.Blueprint?.GetComponent<SphereAbilityComponent>()?.IsDestructiveBlast != true) return;
-                if (__instance.Blueprint == BlastTouch || __instance.Blueprint == BlastEnergyAura) return;
-                var comp = __instance.Blueprint.GetComponent<SphereAbilityComponent>();
-                if (comp.IsCustomRegisteredSlot && (comp.SlotShapeId == "Touch" || comp.SlotShapeId == "EnergyAura")) return;
-                var unit = __instance.Caster;
-                if (unit == null || ExtendedRangeTalent == null) return;
-                var fact = unit.GetFact(ExtendedRangeTalent);
-                int steps = fact?.GetRank() ?? 0;
-                if (steps <= 0) return;
-                for (int i = 0; i < steps; i++)
-                {
-                    if (__result == AbilityRange.Close) __result = AbilityRange.Medium;
-                    else if (__result == AbilityRange.Medium) __result = AbilityRange.Long;
-                }
-            }
-        }
-
-        [HarmonyPatch(typeof(MechanicActionBarSlotSpell), nameof(MechanicActionBarSlotSpell.GetConvertedAbilityData))]
-        private static class DestructionSpellSlotConversionPatch
-        {
-            private static void Postfix(MechanicActionBarSlotSpell __instance, ref SlotConversion __result)
-            {
-                var spell = __instance?.Spell;
-                if (spell?.Blueprint != BlastParent) return;
-                var visible = spell.GetConversions().Where(a => a.IsVisible()).ToList();
-                __result = new SlotConversion(visible);
-            }
-        }
-
-        [HarmonyPatch(typeof(AbilityTargetsAround), nameof(AbilityTargetsAround.AoERadius), MethodType.Getter)]
-        private static class ExplosiveOrbRadiusPatch
-        {
-            private static void Postfix(AbilityTargetsAround __instance, ref Feet __result)
-            {
-                var ownerBp = __instance?.OwnerBlueprint as BlueprintAbility;
-                if (ownerBp == null) return;
-                var comp = ownerBp.GetComponent<SphereAbilityComponent>();
-                if (ownerBp != BlastOrb && !(comp != null && comp.IsCustomRegisteredSlot && comp.SlotShapeId == "ExplosiveOrb"))
-                    return;
-
-                var prop = Kingmaker.Game.Instance?.SelectionCharacter?.SelectedUnit;
-                var caster = prop != null ? prop.Value.Value : null;
-                if (caster?.Descriptor != null)
-                {
-                    var preset = ResolvePreset(caster.Descriptor, ownerBp);
-                    if (preset?.ExpandOrb == true)
-                    {
-                        int cl = SpheresRules.GetSphereCasterLevel(caster.Descriptor, SphereIds.Destruction);
-                        __result = new Feet(10 + 5 * cl);
-                    }
-                }
-            }
-        }
-
-        [HarmonyPatch(typeof(AbilityTargetsAround), nameof(AbilityTargetsAround.Select))]
-        private static class ExplosiveOrbSelectTargetsPatch
-        {
-            private static bool Prefix(AbilityTargetsAround __instance, AbilityExecutionContext context, TargetWrapper anchor, ref IEnumerable<TargetWrapper> __result)
-            {
-                var ownerBp = (__instance?.OwnerBlueprint as BlueprintAbility) ?? context?.AbilityBlueprint;
-                if (ownerBp == null) return true;
-                var comp = ownerBp.GetComponent<SphereAbilityComponent>();
-                if (ownerBp != BlastOrb && !(comp != null && comp.IsCustomRegisteredSlot && comp.SlotShapeId == "ExplosiveOrb"))
-                    return true;
-
-                var caster = context?.MaybeCaster;
-                if (caster?.Descriptor == null) return true;
-                var preset = ResolvePreset(caster.Descriptor, ownerBp);
-                if (preset?.ExpandOrb != true) return true;
-
-                int cl = context.Params?.CasterLevel ?? SpheresRules.GetSphereCasterLevel(caster.Descriptor, SphereIds.Destruction);
-                var radius = new Feet(10 + 5 * cl);
-                var center = anchor.IsUnit ? anchor.Unit.EyePosition : anchor.Point;
-                IEnumerable<UnitEntityData> source = Kingmaker.Designers.GameHelper.GetTargetsAround(center, radius, checkLOS: true, includeDead: false);
-
-                if (context.HasMetamagic(Metamagic.Selective))
-                    source = source.Where(caster.IsEnemy);
-
-                __result = source.Select(u => new TargetWrapper(u)).ToList();
-                return false;
-            }
-        }
-
-        [HarmonyPatch(typeof(AbilityData), nameof(AbilityData.SpellDescriptor), MethodType.Getter)]
-        private static class DestructionAbilitySpellDescriptorPatch
-        {
-            private static void Postfix(AbilityData __instance, ref SpellDescriptor __result)
-            {
-                if (__instance?.Caster == null || __instance.Blueprint == null) return;
-                if (__instance.Blueprint.GetComponent<SphereAbilityComponent>()?.IsDestructiveBlast != true) return;
-                __result |= GetBlastSpellDescriptor(__instance.Caster, __instance.Blueprint);
-            }
-        }
-
-        [HarmonyPatch(typeof(AbilityExecutionContext), MethodType.Constructor,
-            new[] { typeof(AbilityData), typeof(AbilityParams), typeof(TargetWrapper), typeof(RulebookEventContext), typeof(UnitEntityData) })]
-        private static class DestructionExecutionContextDescriptorPatch
-        {
-            private static void Postfix(AbilityExecutionContext __instance, AbilityData ability)
-            {
-                if (__instance == null || ability?.Blueprint == null) return;
-                if (ability.Blueprint.GetComponent<SphereAbilityComponent>()?.IsDestructiveBlast != true) return;
-                var desc = ability.SpellDescriptor;
-                if (desc != SpellDescriptor.None)
-                    __instance.AddSpellDescriptor(desc);
-            }
-        }
-
-        [HarmonyPatch(typeof(IncreaseSpellDescriptorDC), nameof(IncreaseSpellDescriptorDC.OnEventAboutToTrigger))]
-        private static class DestructionIncreaseDescriptorDCPatch
-        {
-            private static void Postfix(IncreaseSpellDescriptorDC __instance, Kingmaker.RuleSystem.Rules.Abilities.RuleCalculateAbilityParams evt)
-            {
-                if (__instance == null || evt?.AbilityData?.Blueprint == null) return;
-                if (__instance.SpellsOnly && evt.Spellbook == null) return;
-                if (evt.AbilityData.Blueprint.GetComponent<SphereAbilityComponent>()?.IsDestructiveBlast != true) return;
-                if (evt.Spell.GetComponent<SpellDescriptorComponent>() != null) return;
-
-                var desc = evt.AbilityData.SpellDescriptor;
-                if (evt.Initiator != null)
-                    desc = UnitPartChangeSpellElementalDamage.ReplaceSpellDescriptorIfCan(evt.Initiator, desc);
-                if (desc.HasAnyFlag(__instance.Descriptor))
-                    evt.AddBonusDC(__instance.BonusDC, __instance.ModifierDescriptor);
-            }
-        }
-
-        [HarmonyPatch(typeof(IncreaseSpellDescriptorCasterLevel), nameof(IncreaseSpellDescriptorCasterLevel.OnEventAboutToTrigger))]
-        private static class DestructionIncreaseDescriptorCLPatch
-        {
-            private static void Postfix(IncreaseSpellDescriptorCasterLevel __instance, Kingmaker.RuleSystem.Rules.Abilities.RuleCalculateAbilityParams evt)
-            {
-                if (__instance == null || evt?.AbilityData?.Blueprint == null) return;
-                if (__instance.SpellsOnly && evt.Spellbook == null) return;
-                if (evt.AbilityData.Blueprint.GetComponent<SphereAbilityComponent>()?.IsDestructiveBlast != true) return;
-                if (evt.Spell.GetComponent<SpellDescriptorComponent>() != null) return;
-
-                var desc = evt.AbilityData.SpellDescriptor;
-                if (evt.Initiator != null)
-                    desc = UnitPartChangeSpellElementalDamage.ReplaceSpellDescriptorIfCan(evt.Initiator, desc);
-                if (desc.HasAnyFlag(__instance.Descriptor))
-                    evt.AddBonusCasterLevel(__instance.BonusCasterLevel, __instance.ModifierDescriptor);
-            }
-        }
-
-        [HarmonyPatch]
-        private static class DestructionAddContextCLBonusPatch
-        {
-            private static Type s_TargetType;
-            private static FieldInfo s_SpellsOnlyField;
-            private static FieldInfo s_DescriptorField;
-            private static FieldInfo s_BonusCLField;
-            private static FieldInfo s_ModifierDescriptorField;
-            private static MethodInfo s_ContextGetter;
-
-            [HarmonyPrepare]
-            private static bool Prepare()
-            {
-                s_TargetType = AccessTools.TypeByName("TabletopTweaks.Core.NewComponents.AddContextCasterLevelBonus");
-                if (s_TargetType == null) return false;
-                s_SpellsOnlyField = AccessTools.Field(s_TargetType, "SpellsOnly");
-                s_DescriptorField = AccessTools.Field(s_TargetType, "Descriptor");
-                s_BonusCLField = AccessTools.Field(s_TargetType, "BonusCasterLevel");
-                s_ModifierDescriptorField = AccessTools.Field(s_TargetType, "ModifierDescriptor");
-                s_ContextGetter = AccessTools.PropertyGetter(typeof(UnitFactComponentDelegate), "Context");
-                return s_SpellsOnlyField != null && s_DescriptorField != null && s_BonusCLField != null && s_ModifierDescriptorField != null;
-            }
-
-            [HarmonyTargetMethod]
-            private static MethodBase TargetMethod() => AccessTools.Method(s_TargetType, "OnEventAboutToTrigger", new[] { typeof(Kingmaker.RuleSystem.Rules.Abilities.RuleCalculateAbilityParams) });
-
-            private static void Postfix(object __instance, Kingmaker.RuleSystem.Rules.Abilities.RuleCalculateAbilityParams evt)
-            {
-                if (__instance == null || evt?.AbilityData?.Blueprint == null) return;
-                bool spellsOnly = (bool)s_SpellsOnlyField.GetValue(__instance);
-                if (spellsOnly && evt.Spellbook == null) return;
-                if (evt.AbilityData.Blueprint.GetComponent<SphereAbilityComponent>()?.IsDestructiveBlast != true) return;
-                if (evt.Spell.GetComponent<SpellDescriptorComponent>() != null) return;
-
-                var desc = evt.AbilityData.SpellDescriptor;
-                if (evt.Initiator != null)
-                    desc = UnitPartChangeSpellElementalDamage.ReplaceSpellDescriptorIfCan(evt.Initiator, desc);
-
-                var targetWrapper = (SpellDescriptorWrapper)s_DescriptorField.GetValue(__instance);
-                if (desc.HasAnyFlag(targetWrapper.Value))
-                {
-                    var bonusVal = s_BonusCLField.GetValue(__instance) as ContextValue;
-                    var modDesc = (ModifierDescriptor)s_ModifierDescriptorField.GetValue(__instance);
-                    var ctx = s_ContextGetter?.Invoke(__instance, null) as MechanicsContext;
-                    int bonus = bonusVal != null ? bonusVal.Calculate(ctx) : 0;
-                    if (bonus != 0)
-                        evt.AddBonusCasterLevel(bonus, modDesc);
-                }
-            }
-        }
-
-        private const string DruidClassGuid = "610d836f3a3a9ed42a4349b62f002e96";
-        private const string ConstructTypeGuid = "fd389783027d63343b4a5634bd81645f";
-
-        internal static bool IsElectricBlastContext(MechanicsContext ctx, UnitEntityData caster)
-        {
-            if (ctx?.SourceAbility == null || caster?.Descriptor == null) return false;
-            if (ctx.SourceAbility.GetComponent<SphereAbilityComponent>()?.IsDestructiveBlast != true) return false;
-            if (ElectricBlastTalent == null || !caster.Descriptor.HasFact(ElectricBlastTalent)) return false;
-
-            var recipe = ResolveRecipe(caster.Descriptor, ctx.SourceAbility);
-            if (recipe == null) return false;
-            string t1 = recipe.GetSelection("BlastType1", "Bludgeoning");
-            if (t1 == "Electricity") return true;
-            if (AdmixtureTalent != null && caster.Descriptor.HasFact(AdmixtureTalent))
-            {
-                string t2 = recipe.GetSelection("BlastType2", "");
-                if (!string.IsNullOrEmpty(t2) && t2 != t1 && t2 == "Electricity")
-                    return true;
-            }
-            return false;
-        }
-
-        internal static bool IsTargetMetalOrWearingMetalArmor(UnitEntityData target)
-        {
-            if (target == null) return false;
-
-            var armor = target.Body?.Armor?.MaybeArmor;
-            if (armor?.Blueprint != null)
-            {
-                foreach (var rest in armor.Blueprint.GetComponents<Kingmaker.Blueprints.Items.Components.EquipmentRestrictionClass>())
-                {
-                    if (rest.Not && rest.Class != null && rest.Class.AssetGuid.ToString() == DruidClassGuid)
-                        return true;
-                }
-                if (armor.Blueprint.ProficiencyGroup == Kingmaker.Blueprints.Items.Armors.ArmorProficiencyGroup.Heavy)
-                    return true;
-            }
-
-            var bpName = target.Blueprint?.name ?? "";
-            var raceName = target.Descriptor?.Progression?.Race?.name ?? "";
-            bool isConstruct = false;
-            var constructBp = ResourcesLibrary.TryGetBlueprint<BlueprintFeature>(BlueprintGuid.Parse(ConstructTypeGuid));
-            if (constructBp != null && target.Descriptor != null && target.Descriptor.HasFact(constructBp))
-                isConstruct = true;
-
-            if (isConstruct)
-            {
-                if (ContainsMetalCreatureKeyword(bpName) || ContainsMetalCreatureKeyword(raceName))
-                    return true;
-            }
-
-            return false;
-        }
-
-        private static bool ContainsMetalCreatureKeyword(string name)
-        {
-            if (string.IsNullOrEmpty(name)) return false;
-            return name.IndexOf("IronGolem", StringComparison.OrdinalIgnoreCase) >= 0
-                || name.IndexOf("GolemIron", StringComparison.OrdinalIgnoreCase) >= 0
-                || name.IndexOf("AdamantineGolem", StringComparison.OrdinalIgnoreCase) >= 0
-                || name.IndexOf("GolemAdamantine", StringComparison.OrdinalIgnoreCase) >= 0
-                || name.IndexOf("MithralGolem", StringComparison.OrdinalIgnoreCase) >= 0
-                || name.IndexOf("GolemMithral", StringComparison.OrdinalIgnoreCase) >= 0
-                || name.IndexOf("Clockwork", StringComparison.OrdinalIgnoreCase) >= 0
-                || name.IndexOf("Automaton", StringComparison.OrdinalIgnoreCase) >= 0
-                || name.IndexOf("Inevitable", StringComparison.OrdinalIgnoreCase) >= 0
-                || name.IndexOf("Kolyarut", StringComparison.OrdinalIgnoreCase) >= 0
-                || name.IndexOf("Marut", StringComparison.OrdinalIgnoreCase) >= 0
-                || name.IndexOf("Zelekhut", StringComparison.OrdinalIgnoreCase) >= 0;
-        }
-
-        [HarmonyPatch(typeof(RuleCalculateAC), nameof(RuleCalculateAC.OnTrigger))]
-        private static class ElectricBlastACPenaltyPatch
-        {
-            private static void Prefix(RuleCalculateAC __instance)
-            {
-                if (__instance?.Initiator == null || __instance.Target == null) return;
-                if (!(Rulebook.CurrentContext?.PreviousEvent is RuleAttackRoll atk)) return;
-                var ctx = atk.Reason?.Context;
-                if (!IsElectricBlastContext(ctx, __instance.Initiator)) return;
-                if (!IsTargetMetalOrWearingMetalArmor(__instance.Target)) return;
-
-                var fact = __instance.Initiator.GetFact(ElectricBlastTalent);
-                if (fact != null)
-                    __instance.AddModifier(-3, fact, ModifierDescriptor.UntypedStackable);
-            }
-        }
-
-        [HarmonyPatch(typeof(RuleSavingThrow), nameof(RuleSavingThrow.OnTrigger))]
-        private static class ElectricBlastSavePenaltyPatch
-        {
-            private static void Prefix(RuleSavingThrow __instance)
-            {
-                if (__instance?.Initiator == null) return;
-                var ctx = __instance.Reason?.Context;
-                var caster = ctx?.MaybeCaster;
-                if (caster == null || __instance.Initiator == caster) return;
-                if (!IsElectricBlastContext(ctx, caster)) return;
-                if (!IsTargetMetalOrWearingMetalArmor(__instance.Initiator)) return;
-
-                var stat = __instance.Initiator.Stats?.GetStat(RuleSavingThrow.GetStatFromSavingThrow(__instance.Type));
-                var fact = caster.GetFact(ElectricBlastTalent);
-                if (stat != null && fact != null)
-                    __instance.AddTemporaryModifier(stat.AddModifier(-3, fact, ModifierDescriptor.UntypedStackable));
-            }
-        }
-
-        internal sealed class ChainBlastState
-        {
-            public bool LastTargetDamaged;
-        }
-
-        internal static readonly ConditionalWeakTable<MechanicsContext, ChainBlastState> ChainStates =
-            new ConditionalWeakTable<MechanicsContext, ChainBlastState>();
-
-        internal static readonly ConditionalWeakTable<BaseDamage, object> CraftedBlastDamages =
-            new ConditionalWeakTable<BaseDamage, object>();
-
-        [ThreadStatic]
-        private static bool s_InCraftedBlastDamage;
-
-        [ThreadStatic]
-        internal static bool s_InMinimizedBlastDamage;
-
-        [HarmonyPatch(typeof(RuleCalculateDamage), "CalculateDamageValue")]
-        private static class CraftedBlastCalculateDamageValuePatch
-        {
-            private static void Prefix(BaseDamage damage, out bool __state)
-            {
-                __state = s_InCraftedBlastDamage;
-                if (damage != null && CraftedBlastDamages.TryGetValue(damage, out _))
-                    s_InCraftedBlastDamage = true;
-            }
-
-            private static void Finalizer(bool __state)
-            {
-                s_InCraftedBlastDamage = __state;
-            }
-        }
-
-        [HarmonyPatch(typeof(RuleCalculateDamage), "Roll")]
-        private static class CraftedBlastRollPatch
-        {
-            private static bool Prefix(DiceFormula damageFormula, int unitsCount, DamageCalculationType calculationType, ref int __result)
-            {
-                if (!s_InCraftedBlastDamage && !s_InMinimizedBlastDamage) return true;
-                if (damageFormula == DiceFormula.Zero || damageFormula.Dice == DiceType.Zero || damageFormula.Rolls <= 0 || unitsCount <= 0)
-                {
-                    __result = 0;
-                    return false;
-                }
-                if (s_InMinimizedBlastDamage)
-                {
-                    int minDie = s_InCraftedBlastDamage ? 3 : 1;
-                    __result = damageFormula.Rolls * unitsCount * minDie;
-                    return false;
-                }
-                if (calculationType == DamageCalculationType.Maximized)
-                    return true;
-
-                int totalDice = damageFormula.Rolls * unitsCount;
-                int sum = 0;
-                for (int i = 0; i < totalDice; i++)
-                {
-                    int die = calculationType == DamageCalculationType.Minimized
-                        ? 1
-                        : RulebookEvent.Dice.D(new DiceFormula(1, damageFormula.Dice));
-                    if (die <= 2) die = 3;
-                    sum += die;
-                }
-                __result = sum;
-                return false;
-            }
-        }
-
-        // ---------- Runtime FX / Projectile Tinting by Damage Type (Option B) ----------
-
-        private sealed class BoxedColor
-        {
-            public Color Value;
-        }
-
-        private sealed class TintedFxState
-        {
-            public (ParticleSystem Ps, ParticleSystem.MinMaxGradient StartColor, bool ColorOverLifetimeEnabled, ParticleSystem.MinMaxGradient ColorOverLifetime)[] Particles;
-            public (LineRenderer Lr, Gradient ColorGradient)[] LineRenderers;
-            public (RayView Ray, Gradient OriginGradient)[] RayViews;
-            public (TrailRenderer Trail, Gradient ColorGradient)[] TrailRenderers;
-            public (CompositeTrailRenderer Trail, Color MultiplyColor, Gradient ColorOverLifetime, Gradient ColorOverLength)[] CompositeTrails;
-            public (Light Light, Color Color)[] Lights;
-            public (Material Mat, int PropId, Color OrigColor)[] MaterialColors;
-        }
-
-        private sealed class ScaledFxState
-        {
-            public Vector3 OriginalLocalScale;
-            public (ParticleSystem Ps, ParticleSystemScalingMode Mode, ParticleSystemSimulationSpace SimSpace, float StartSpeedMultiplier)[] ParticleModes;
-            public (CompositeTrailRenderer Trail, float Width)[] TrailWidths;
-            public (Light Light, float Range)[] LightRanges;
-        }
-
-        private static float s_NativeConeBaseMeters = 15.Feet().Meters;
-        private static float s_NativeLineBaseMeters = 120.Feet().Meters;
-
-        [ThreadStatic]
-        private static Color? s_ActiveBlastTint;
-
-        [ThreadStatic]
-        private static float? s_ActiveBlastScale;
-
-        private static readonly ConditionalWeakTable<Projectile, BoxedColor> s_ProjectileTints =
-            new ConditionalWeakTable<Projectile, BoxedColor>();
-
-        private static readonly Dictionary<int, TintedFxState> s_TintedFxStates =
-            new Dictionary<int, TintedFxState>();
-
-        private static readonly Dictionary<int, ScaledFxState> s_ScaledFxStates =
-            new Dictionary<int, ScaledFxState>();
-
-        private static readonly int[] s_ColorPropIds =
-        {
-            Shader.PropertyToID("_TintColor"),
-            Shader.PropertyToID("_BaseColor"),
-            Shader.PropertyToID("_Color"),
-            Shader.PropertyToID("_EmissionColor"),
-            Shader.PropertyToID("_RimColor")
-        };
-
-        private static readonly FieldInfo RayViewOriginGradientField =
-            AccessTools.Field(typeof(RayView), "m_ColorGradientOrigin");
-
-        private static Color GetSingleTypeTint(string typeId)
-        {
-            switch (typeId)
-            {
-                case "Acid": return new Color(0.28f, 0.92f, 0.22f, 1f);
-                case "Cold": return new Color(0.32f, 0.78f, 1.00f, 1f);
-                case "Electricity": return new Color(0.25f, 0.62f, 1.00f, 1f);
-                case "Fire": return new Color(1.00f, 0.36f, 0.12f, 1f);
-                case "Force": return new Color(0.76f, 0.34f, 1.00f, 1f);
-                default: return new Color(0.95f, 0.72f, 0.34f, 1f);
-            }
-        }
-
-        internal static Color GetBlastTintColor(SphereAbilityRecipe recipe)
-        {
-            string t1 = recipe?.GetSelection("BlastType1", "Bludgeoning") ?? "Bludgeoning";
-            string t2 = recipe?.GetSelection("BlastType2", "") ?? "";
-            Color c1 = GetSingleTypeTint(t1);
-            if (!string.IsNullOrEmpty(t2) && t2 != t1)
-                return Color.Lerp(c1, GetSingleTypeTint(t2), 0.35f);
-            return c1;
-        }
-
-        private static Color TintColorPreserveAlpha(Color orig, Color tint)
-        {
-            float lum = Mathf.Clamp(orig.maxColorComponent, 0.35f, 1f);
-            return new Color(tint.r * lum, tint.g * lum, tint.b * lum, orig.a);
-        }
-
-        private static Gradient CloneGradient(Gradient src)
-        {
-            if (src == null) return null;
-            var g = new Gradient { mode = src.mode };
-            g.SetKeys(src.colorKeys.ToArray(), src.alphaKeys.ToArray());
-            return g;
-        }
-
-        private static Gradient TintGradient(Gradient src, Color tint)
-        {
-            if (src == null) return null;
-            var g = new Gradient { mode = src.mode };
-            var ck = src.colorKeys.ToArray();
-            for (int i = 0; i < ck.Length; i++)
-                ck[i].color = TintColorPreserveAlpha(ck[i].color, tint);
-            g.SetKeys(ck, src.alphaKeys.ToArray());
-            return g;
-        }
-
-        private static ParticleSystem.MinMaxGradient TintMinMaxGradient(ParticleSystem.MinMaxGradient src, Color tint)
-        {
-            switch (src.mode)
-            {
-                case ParticleSystemGradientMode.Color:
-                    return new ParticleSystem.MinMaxGradient(TintColorPreserveAlpha(src.color, tint));
-                case ParticleSystemGradientMode.TwoColors:
-                    return new ParticleSystem.MinMaxGradient(
-                        TintColorPreserveAlpha(src.colorMin, tint),
-                        TintColorPreserveAlpha(src.colorMax, tint));
-                case ParticleSystemGradientMode.Gradient:
-                    return new ParticleSystem.MinMaxGradient(TintGradient(src.gradient, tint));
-                case ParticleSystemGradientMode.TwoGradients:
-                    return new ParticleSystem.MinMaxGradient(
-                        TintGradient(src.gradientMin, tint),
-                        TintGradient(src.gradientMax, tint));
-                default:
-                    return src;
-            }
-        }
-
-        private static ParticleSystem.MinMaxGradient CloneMinMaxGradient(ParticleSystem.MinMaxGradient src)
-        {
-            switch (src.mode)
-            {
-                case ParticleSystemGradientMode.Gradient:
-                    return new ParticleSystem.MinMaxGradient(CloneGradient(src.gradient));
-                case ParticleSystemGradientMode.TwoGradients:
-                    return new ParticleSystem.MinMaxGradient(
-                        CloneGradient(src.gradientMin),
-                        CloneGradient(src.gradientMax));
-                default:
-                    return src;
-            }
-        }
-
-        internal static void ApplyFxTint(GameObject root, Color tint)
-        {
-            if (root == null) return;
-            int id = root.GetInstanceID();
-            if (!s_TintedFxStates.TryGetValue(id, out var state))
-            {
-                var particles = root.GetComponentsInChildren<ParticleSystem>(includeInactive: true);
-                var lrs = root.GetComponentsInChildren<LineRenderer>(includeInactive: true);
-                var rays = root.GetComponentsInChildren<RayView>(includeInactive: true);
-                var trails = root.GetComponentsInChildren<TrailRenderer>(includeInactive: true);
-                var compTrails = root.GetComponentsInChildren<CompositeTrailRenderer>(includeInactive: true);
-                var lights = root.GetComponentsInChildren<Light>(includeInactive: true);
-                var renderers = root.GetComponentsInChildren<Renderer>(includeInactive: true);
-                var matColors = new List<(Material Mat, int PropId, Color OrigColor)>();
-                var seenMats = new HashSet<int>();
-                foreach (var rend in renderers)
-                {
-                    if (rend == null) continue;
-                    var mats = rend.materials;
-                    if (mats == null) continue;
-                    foreach (var mat in mats)
-                    {
-                        if (mat == null || !seenMats.Add(mat.GetInstanceID())) continue;
-                        foreach (int propId in s_ColorPropIds)
-                        {
-                            if (mat.HasProperty(propId))
-                                matColors.Add((mat, propId, mat.GetColor(propId)));
-                        }
-                    }
-                }
-
-                state = new TintedFxState
-                {
-                    Particles = particles.Select(ps =>
-                    {
-                        var col = ps.colorOverLifetime;
-                        return (ps, CloneMinMaxGradient(ps.main.startColor), col.enabled, CloneMinMaxGradient(col.color));
-                    }).ToArray(),
-                    LineRenderers = lrs.Select(lr => (lr, CloneGradient(lr.colorGradient))).ToArray(),
-                    RayViews = rays.Select(r =>
-                    {
-                        var orig = RayViewOriginGradientField?.GetValue(r) as Gradient;
-                        return (r, CloneGradient(orig));
-                    }).ToArray(),
-                    TrailRenderers = trails.Select(tr => (tr, CloneGradient(tr.colorGradient))).ToArray(),
-                    CompositeTrails = compTrails.Select(ct =>
-                        (ct, ct.MultiplyColor, CloneGradient(ct.ColorOverLifetime), CloneGradient(ct.ColorOverLength))).ToArray(),
-                    Lights = lights.Select(l => (l, l.color)).ToArray(),
-                    MaterialColors = matColors.ToArray()
-                };
-                s_TintedFxStates[id] = state;
-            }
-
-            foreach (var entry in state.Particles)
-            {
-                if (entry.Ps == null) continue;
-                var main = entry.Ps.main;
-                main.startColor = TintMinMaxGradient(entry.StartColor, tint);
-                var col = entry.Ps.colorOverLifetime;
-                if (entry.ColorOverLifetimeEnabled)
-                    col.color = TintMinMaxGradient(entry.ColorOverLifetime, tint);
-                entry.Ps.Clear(withChildren: false);
-                entry.Ps.Simulate(0f, withChildren: false, restart: true);
-                entry.Ps.Play(withChildren: false);
-            }
-
-            foreach (var entry in state.LineRenderers)
-            {
-                if (entry.Lr != null && entry.ColorGradient != null)
-                    entry.Lr.colorGradient = TintGradient(entry.ColorGradient, tint);
-            }
-
-            if (RayViewOriginGradientField != null)
-            {
-                foreach (var entry in state.RayViews)
-                {
-                    if (entry.Ray != null && entry.OriginGradient != null)
-                        RayViewOriginGradientField.SetValue(entry.Ray, TintGradient(entry.OriginGradient, tint));
-                }
-            }
-
-            foreach (var entry in state.TrailRenderers)
-            {
-                if (entry.Trail != null && entry.ColorGradient != null)
-                    entry.Trail.colorGradient = TintGradient(entry.ColorGradient, tint);
-            }
-
-            foreach (var entry in state.CompositeTrails)
-            {
-                if (entry.Trail == null) continue;
-                entry.Trail.MultiplyColor = new Color(1f, 1f, 1f, entry.MultiplyColor.a);
-                if (entry.ColorOverLifetime != null)
-                    entry.Trail.ColorOverLifetime = TintGradient(entry.ColorOverLifetime, tint);
-                if (entry.ColorOverLength != null)
-                    entry.Trail.ColorOverLength = TintGradient(entry.ColorOverLength, tint);
-            }
-
-            foreach (var entry in state.Lights)
-            {
-                if (entry.Light != null)
-                    entry.Light.color = tint;
-            }
-
-            if (state.MaterialColors != null)
-            {
-                foreach (var entry in state.MaterialColors)
-                {
-                    if (entry.Mat != null)
-                        entry.Mat.SetColor(entry.PropId, TintColorPreserveAlpha(entry.OrigColor, tint));
-                }
-            }
-        }
-
-        internal static void ApplyFxScale(GameObject root, float scale)
-        {
-            if (root == null || Mathf.Abs(scale - 1f) <= 0.01f) return;
-            // RayView already stretches its LineRenderer between SourcePoint and TargetPoint (exact Length.Meters).
-            if (root.GetComponentInChildren<RayView>(includeInactive: true) != null) return;
-            int id = root.GetInstanceID();
-            if (!s_ScaledFxStates.TryGetValue(id, out var state))
-            {
-                var particles = root.GetComponentsInChildren<ParticleSystem>(includeInactive: true);
-                var trails = root.GetComponentsInChildren<CompositeTrailRenderer>(includeInactive: true);
-                var lights = root.GetComponentsInChildren<Light>(includeInactive: true);
-                state = new ScaledFxState
-                {
-                    OriginalLocalScale = root.transform.localScale,
-                    ParticleModes = particles.Select(ps =>
-                    {
-                        var m = ps.main;
-                        return (ps, m.scalingMode, m.simulationSpace, m.startSpeedMultiplier);
-                    }).ToArray(),
-                    TrailWidths = trails.Select(tr => (tr, tr.Width)).ToArray(),
-                    LightRanges = lights.Select(l => (l, l.range)).ToArray()
-                };
-                s_ScaledFxStates[id] = state;
-            }
-
-            root.transform.localScale = state.OriginalLocalScale * scale;
-
-            foreach (var entry in state.ParticleModes)
-            {
-                if (entry.Ps == null) continue;
-                var main = entry.Ps.main;
-                main.scalingMode = ParticleSystemScalingMode.Hierarchy;
-                if (entry.SimSpace == ParticleSystemSimulationSpace.World)
-                    main.startSpeedMultiplier = entry.StartSpeedMultiplier * scale;
-                entry.Ps.Clear(withChildren: false);
-                entry.Ps.Simulate(0f, withChildren: false, restart: true);
-                entry.Ps.Play(withChildren: false);
-            }
-
-            foreach (var entry in state.TrailWidths)
-            {
-                if (entry.Trail != null)
-                    entry.Trail.Width = entry.Width * scale;
-            }
-
-            foreach (var entry in state.LightRanges)
-            {
-                if (entry.Light != null)
-                    entry.Light.range = entry.Range * scale;
-            }
-        }
-
-        private static IEnumerator<AbilityDeliveryTarget> WrapBlastDelivery(IEnumerator<AbilityDeliveryTarget> inner, Color tint, float? scale)
-        {
-            while (true)
-            {
-                bool moved;
-                Color? prevTint = s_ActiveBlastTint;
-                float? prevScale = s_ActiveBlastScale;
-                s_ActiveBlastTint = tint;
-                s_ActiveBlastScale = scale;
-                try
-                {
-                    moved = inner.MoveNext();
-                }
-                finally
-                {
-                    s_ActiveBlastTint = prevTint;
-                    s_ActiveBlastScale = prevScale;
-                }
-                if (!moved) yield break;
-                yield return inner.Current;
-            }
-        }
-
-        [HarmonyPatch(typeof(AbilityDeliverProjectile), nameof(AbilityDeliverProjectile.Deliver), new[] { typeof(AbilityExecutionContext), typeof(TargetWrapper) })]
-        private static class DestructionDeliverTintPatch
-        {
-            private static void Postfix(AbilityDeliverProjectile __instance, AbilityExecutionContext context, ref IEnumerator<AbilityDeliveryTarget> __result)
-            {
-                if (__result == null) return;
-                var bp = context?.AbilityBlueprint;
-                if (bp?.GetComponent<SphereAbilityComponent>()?.IsDestructiveBlast != true) return;
-                var caster = context.MaybeCaster?.Descriptor;
-                if (caster == null) return;
-                var recipe = ResolveRecipe(caster, bp);
-                Color tint = GetBlastTintColor(recipe);
-
-                float? scale = null;
-                if (__instance != null)
-                {
-                    if (__instance.Type == AbilityProjectileType.Cone && s_NativeConeBaseMeters > 0.1f)
-                        scale = Mathf.Clamp(__instance.Length.Meters / s_NativeConeBaseMeters, 0.25f, 4f);
-                }
-
-                __result = WrapBlastDelivery(__result, tint, scale);
-            }
-        }
-
-        [HarmonyPatch(typeof(AbilityDeliverDestructionChain), nameof(AbilityDeliverDestructionChain.Deliver), new[] { typeof(AbilityExecutionContext), typeof(TargetWrapper) })]
-        private static class DestructionDeliverChainTintPatch
-        {
-            private static void Postfix(AbilityExecutionContext context, ref IEnumerator<AbilityDeliveryTarget> __result)
-            {
-                if (__result == null) return;
-                var bp = context?.AbilityBlueprint;
-                if (bp?.GetComponent<SphereAbilityComponent>()?.IsDestructiveBlast != true) return;
-                var caster = context.MaybeCaster?.Descriptor;
-                if (caster == null) return;
-                var recipe = ResolveRecipe(caster, bp);
-                Color tint = GetBlastTintColor(recipe);
-                __result = WrapBlastDelivery(__result, tint, null);
-            }
-        }
-
-        [HarmonyPatch(typeof(ProjectileController), "CreateView")]
-        private static class DestructionProjectileCreateViewPatch
-        {
-            private static void Postfix(Projectile projectile)
-            {
-                if (projectile == null) return;
-                if (s_ActiveBlastTint.HasValue)
-                {
-                    Color tint = s_ActiveBlastTint.Value;
-                    s_ProjectileTints.GetValue(projectile, _ => new BoxedColor()).Value = tint;
-                    if (projectile.View != null)
-                        ApplyFxTint(projectile.View, tint);
-                }
-                if (s_ActiveBlastScale.HasValue && projectile.View != null)
-                {
-                    ApplyFxScale(projectile.View, s_ActiveBlastScale.Value);
-                }
-            }
-        }
-
-        [HarmonyPatch(typeof(FxHelper), nameof(FxHelper.SpawnFx))]
-        private static class DestructionSpawnFxTintPatch
-        {
-            private static void Postfix(IFxHandle __result)
-            {
-                if ((!s_ActiveBlastTint.HasValue && !s_ActiveBlastScale.HasValue) || __result == null) return;
-                Color? tint = s_ActiveBlastTint;
-                float? scale = s_ActiveBlastScale;
-                __result.RunAfterSpawn(go =>
-                {
-                    if (tint.HasValue) ApplyFxTint(go, tint.Value);
-                    if (scale.HasValue) ApplyFxScale(go, scale.Value);
-                });
-            }
-        }
-
-        [HarmonyPatch(typeof(HitPlayer), nameof(HitPlayer.PlayProjectileHit))]
-        private static class DestructionProjectileHitTintPatch
-        {
-            private static void Prefix(Projectile projectile, out (bool Changed, Color? Prev) __state)
-            {
-                if (projectile != null && s_ProjectileTints.TryGetValue(projectile, out var boxed))
-                {
-                    __state = (true, s_ActiveBlastTint);
-                    s_ActiveBlastTint = boxed.Value;
-                }
-                else
-                {
-                    __state = (false, null);
-                }
-            }
-
-            private static void Finalizer((bool Changed, Color? Prev) __state)
-            {
-                if (__state.Changed)
-                    s_ActiveBlastTint = __state.Prev;
-            }
-        }
-
-        [HarmonyPatch(typeof(GameObjectsPool), nameof(GameObjectsPool.Release))]
-        private static class DestructionFxPoolReleasePatch
-        {
-            private static void Prefix(GameObject instance)
-            {
-                if (instance == null) return;
-                int id = instance.GetInstanceID();
-                if (!s_TintedFxStates.TryGetValue(id, out var state)) return;
-
-                if (state.Particles != null)
-                {
-                    foreach (var entry in state.Particles)
-                    {
-                        if (entry.Ps == null) continue;
-                        var main = entry.Ps.main;
-                        main.startColor = entry.StartColor;
-                        var col = entry.Ps.colorOverLifetime;
-                        col.enabled = entry.ColorOverLifetimeEnabled;
-                        col.color = entry.ColorOverLifetime;
-                    }
-                }
-                if (state.LineRenderers != null)
-                {
-                    foreach (var entry in state.LineRenderers)
-                    {
-                        if (entry.Lr != null && entry.ColorGradient != null)
-                            entry.Lr.colorGradient = entry.ColorGradient;
-                    }
-                }
-                if (RayViewOriginGradientField != null && state.RayViews != null)
-                {
-                    foreach (var entry in state.RayViews)
-                    {
-                        if (entry.Ray != null && entry.OriginGradient != null)
-                            RayViewOriginGradientField.SetValue(entry.Ray, entry.OriginGradient);
-                    }
-                }
-                if (state.TrailRenderers != null)
-                {
-                    foreach (var entry in state.TrailRenderers)
-                    {
-                        if (entry.Trail != null && entry.ColorGradient != null)
-                            entry.Trail.colorGradient = entry.ColorGradient;
-                    }
-                }
-                if (state.CompositeTrails != null)
-                {
-                    foreach (var entry in state.CompositeTrails)
-                    {
-                        if (entry.Trail == null) continue;
-                        entry.Trail.MultiplyColor = entry.MultiplyColor;
-                        if (entry.ColorOverLifetime != null)
-                            entry.Trail.ColorOverLifetime = entry.ColorOverLifetime;
-                        if (entry.ColorOverLength != null)
-                            entry.Trail.ColorOverLength = entry.ColorOverLength;
-                    }
-                }
-                if (state.Lights != null)
-                {
-                    foreach (var entry in state.Lights)
-                    {
-                        if (entry.Light != null)
-                            entry.Light.color = entry.Color;
-                    }
-                }
-                if (state.MaterialColors != null)
-                {
-                    foreach (var entry in state.MaterialColors)
-                    {
-                        if (entry.Mat != null)
-                            entry.Mat.SetColor(entry.PropId, entry.OrigColor);
-                    }
-                }
-
-                s_TintedFxStates.Remove(id);
-            }
-        }
-
-        [HarmonyPatch(typeof(GameObjectsPool), nameof(GameObjectsPool.Release))]
-        private static class DestructionScaledFxPoolReleasePatch
-        {
-            private static void Prefix(GameObject instance)
-            {
-                if (instance == null) return;
-                int id = instance.GetInstanceID();
-                if (!s_ScaledFxStates.TryGetValue(id, out var state)) return;
-
-                instance.transform.localScale = state.OriginalLocalScale;
-                if (state.ParticleModes != null)
-                {
-                    foreach (var entry in state.ParticleModes)
-                    {
-                        if (entry.Ps == null) continue;
-                        var main = entry.Ps.main;
-                        main.scalingMode = entry.Mode;
-                        main.startSpeedMultiplier = entry.StartSpeedMultiplier;
-                    }
-                }
-                if (state.TrailWidths != null)
-                {
-                    foreach (var entry in state.TrailWidths)
-                    {
-                        if (entry.Trail != null)
-                            entry.Trail.Width = entry.Width;
-                    }
-                }
-                if (state.LightRanges != null)
-                {
-                    foreach (var entry in state.LightRanges)
-                    {
-                        if (entry.Light != null)
-                            entry.Light.range = entry.Range;
-                    }
-                }
-
-                s_ScaledFxStates.Remove(id);
-            }
-        }
-    }
-
-    [TypeId("b7a1c0024d9a4c1b8e21a00100000001")]
-    public sealed class DestructionShapeVisibility : BlueprintComponent, IAbilityVisibilityProvider
-    {
-        public BlueprintFeatureReference RequiredFeature;
-
-        public bool IsAbilityVisible(AbilityData ability)
-        {
-            var req = RequiredFeature?.Get();
-            if (req == null) return true;
-            return ability?.Caster != null && ability.Caster.HasFact(req);
-        }
-    }
-
-    [AllowedOn(typeof(BlueprintFeature), false)]
-    [TypeId("b7a1c0024d9a4c1b8e21a00100000008")]
-    public sealed class DestructionBaseSpellSyncComponent : UnitFactComponentDelegate
-    {
-        protected override void OnActivate() => Sync();
-        protected override void OnPostLoad() => Sync();
-
-        protected override void OnDeactivate()
-        {
-            if (Owner?.Descriptor == null || SpheresCore.SpheresSpellbook == null || SphereDestruction.BlastParent == null)
-                return;
-            var sb = Owner.Descriptor.GetSpellbook(SpheresCore.SpheresSpellbook);
-            if (sb != null && sb.IsKnown(SphereDestruction.BlastParent))
-                sb.RemoveSpell(SphereDestruction.BlastParent);
-        }
-
-        private void Sync()
-        {
-            if (Owner?.Descriptor == null || SphereDestruction.BlastParent == null) return;
-
-            foreach (var ab in Owner.Abilities.Enumerable.Where(a => a.Blueprint == SphereDestruction.BlastParent).ToArray())
-                Owner.RemoveFact(ab);
-
-            if (SpheresCore.SpheresSpellbook != null)
-            {
-                SpheresRules.EnsureSpheresSpellbook(Owner.Descriptor);
-            }
-        }
-    }
-
-    [TypeId("b7a1c0024d9a4c1b8e21a00100000002")]
-    public sealed class SpheresDestructionResourceLogic : AbilityResourceLogic
-    {
-        public string ShapeId = "Ray";
-
-        public override int CalculateCost(AbilityData ability)
-        {
-            var unit = ability?.Caster;
-            if (unit?.Unit == null) return 0;
-            var recipe = SphereDestruction.ResolveRecipe(unit, ability.Blueprint, ShapeId);
-            int baseCost = SphereDestruction.CalculateRecipeCost(unit, recipe, recipe.TemplateKey);
-            return baseCost + SpheresRules.GetMetamagicExtraSpCost(ability);
-        }
-
-        public override bool IsAbilityRestrictionPassed(AbilityData ability)
-        {
-            var unit = ability?.Caster;
-            if (unit == null) return false;
-            var part = unit.Unit?.Get<UnitPartSpheres>();
-            if (part == null || !part.TraditionLocked) return false;
-            int cost = CalculateCost(ability);
-            return SpheresRules.HasEnoughSP(unit, SphereIds.Destruction, cost);
-        }
-
-        public override void Spend(AbilityData ability)
-        {
-            var unit = ability?.Caster;
-            if (unit == null) return;
-            int cost = CalculateCost(ability);
-            SpheresRules.SpendSP(unit, SphereIds.Destruction, cost);
-        }
-    }
-
-    [Serializable]
-    public sealed class DestructionAcidDotData
-    {
-        [Newtonsoft.Json.JsonProperty] public int DamageAmount = 1;
-    }
-
-    [TypeId("b7a1c0024d9a4c1b8e21a00100000003")]
-    public sealed class DestructionAcidDotComponent : UnitBuffComponentDelegate<DestructionAcidDotData>, ITickEachRound
-    {
-        public void OnNewRound()
-        {
-            if (Owner == null || Context == null) return;
-            int amount = Math.Max(1, Data.DamageAmount);
-            var dmg = new EnergyDamage(new DiceFormula(0, DiceType.Zero), amount, DamageEnergyType.Acid);
-            var caster = Context.MaybeCaster ?? Owner;
-            var deal = new RuleDealDamage(caster, Owner, new DamageBundle(dmg));
-            Context.TriggerRule(deal);
-            if (deal.Result > 0 && Context.MaybeCaster != null)
-                ContextActionDestructiveBlast.TryApplyCascadeFailure(Context, Context.MaybeCaster, Owner);
-            Buff?.Remove();
-        }
-    }
-
-    [Serializable]
-    public sealed class DestructionCascadeFailureData
-    {
-        [Newtonsoft.Json.JsonProperty] public int RemainingCasterTurnEnds = 2;
-        [Newtonsoft.Json.JsonProperty] public TimeSpan Expires;
-        [Newtonsoft.Json.JsonProperty] public bool Initialized;
-    }
-
-    [TypeId("b7a1c0024d9a4c1b8e21a00100000005")]
-    public sealed class DestructionCascadeFailureComponent : UnitBuffComponentDelegate<DestructionCascadeFailureData>,
-        IInitiatorRulebookHandler<RuleSavingThrow>, IInitiatorRulebookSubscriber,
-        ITurnBasedUnitTurnEndedHandler, ITickEachRound, IGlobalSubscriber
-    {
-        protected override void OnTurnOn()
-        {
-            base.OnTurnOn();
-            if (Data.Initialized) return;
-            Data.Initialized = true;
-            var caster = Context?.MaybeCaster;
-            var currentTurn = Game.Instance?.TurnBasedCombatController?.CurrentTurn;
-            bool isCastersTurn = CombatController.IsInTurnBasedCombat() && caster != null && currentTurn != null
-                && (ReferenceEquals(currentTurn.Rider, caster) || ReferenceEquals(currentTurn.Mount, caster));
-            Data.RemainingCasterTurnEnds = isCastersTurn ? 2 : 1;
-            var now = Game.Instance?.TimeController?.GameTime ?? TimeSpan.Zero;
-            Data.Expires = now + TimeSpan.FromSeconds(12);
-        }
-
-        private bool IsExpired()
-        {
-            var caster = Context?.MaybeCaster;
-            if (caster == null || caster.State.IsDead) return true;
-            if (CombatController.IsInTurnBasedCombat())
-                return Data.RemainingCasterTurnEnds <= 0;
-            var now = Game.Instance?.TimeController?.GameTime ?? TimeSpan.Zero;
-            return now >= Data.Expires;
-        }
-
-        public void OnEventAboutToTrigger(RuleSavingThrow evt)
-        {
-            if (evt == null || Owner == null || evt.Initiator != Owner) return;
-            if (IsExpired())
-            {
-                Buff?.Remove();
-                return;
-            }
-            var ctx = evt.Reason?.Context;
-            var caster = Context?.MaybeCaster;
-            if (ctx == null || caster == null || ctx.MaybeCaster != caster) return;
-            if (ctx.SourceAbility?.GetComponent<SphereAbilityComponent>()?.IsDestructiveBlast != true) return;
-
-            var stat = Owner.Stats?.GetStat(RuleSavingThrow.GetStatFromSavingThrow(evt.Type));
-            if (stat != null && Fact != null)
-                evt.AddTemporaryModifier(stat.AddModifier(-1, Fact, ModifierDescriptor.UntypedStackable));
-        }
-
-        public void OnEventDidTrigger(RuleSavingThrow evt) { }
-
-        public void HandleUnitTurnEnded(UnitEntityData unit)
-        {
-            if (!CombatController.IsInTurnBasedCombat()) return;
-            var caster = Context?.MaybeCaster;
-            if (caster == null || unit != caster) return;
-            Data.RemainingCasterTurnEnds--;
-            if (Data.RemainingCasterTurnEnds <= 0)
-                Buff?.Remove();
-        }
-
-        public void OnNewRound()
-        {
-            if (IsExpired())
-                Buff?.Remove();
-        }
-    }
-
-    [TypeId("b7a1c0024d9a4c1b8e21a00100000006")]
-    public sealed class AbilityDeliverDestructionChain : AbilityDeliverEffect
-    {
-        public BlueprintProjectileReference ProjectileFirstRef;
-        public BlueprintProjectileReference ProjectileRef;
-
-        public override IEnumerator<AbilityDeliveryTarget> Deliver(AbilityExecutionContext context, TargetWrapper target)
-        {
-            var caster = context?.MaybeCaster;
-            var currentTarget = target?.Unit;
-            if (caster == null || currentTarget == null) yield break;
-
-            int cl = context.Params?.CasterLevel ?? SpheresRules.GetSphereCasterLevel(caster.Descriptor, SphereIds.Destruction);
-            int maxTargets = Math.Max(2, 1 + cl / 2);
-            float jumpMeters = (10 + 5 * (cl / 5)).Feet().Meters;
-
-            var usedTargets = new HashSet<UnitEntityData> { currentTarget };
-            var state = SphereDestruction.ChainStates.GetValue(context, _ => new SphereDestruction.ChainBlastState());
-            UnitEntityData currentLauncher = caster;
-
-            var firstProjBp = ProjectileFirstRef?.Get();
-            var jumpProjBp = ProjectileRef?.Get() ?? firstProjBp;
-            var rayWeapon = BlueprintRoot.Instance?.SystemMechanics?.RayWeapon;
-
-            for (int i = 0; i < maxTargets; i++)
-            {
-                var projBp = i == 0 ? firstProjBp : jumpProjBp;
-                if (projBp != null)
-                {
-                    var proj = Game.Instance.ProjectileController.Launch(currentLauncher, currentTarget, projBp);
-                    while (!proj.IsHit)
-                    {
-                        if (proj.Cleared) yield break;
-                        yield return null;
-                    }
-                }
-
-                RuleAttackRoll attackRoll = null;
-                if (rayWeapon != null)
-                {
-                    attackRoll = new RuleAttackRoll(caster, currentTarget, rayWeapon.CreateEntity<ItemEntityWeapon>(), 0);
-                    context.TriggerRule(attackRoll);
-                    attackRoll.ConsumeMirrorImageIfNecessary();
-                }
-
-                state.LastTargetDamaged = false;
-                yield return new AbilityDeliveryTarget(currentTarget) { AttackRoll = attackRoll };
-
-                if (attackRoll != null && !attackRoll.IsHit)
-                    yield break;
-                if (!state.LastTargetDamaged)
-                    yield break;
-
-                if (i + 1 < maxTargets)
-                {
-                    UnitEntityData nextTarget = null;
-                    float bestDist = float.MaxValue;
-                    var originPos = currentTarget.Position;
-                    foreach (var unit in Game.Instance.State.Units)
-                    {
-                        if (unit == null || unit.Descriptor.State.IsDead || usedTargets.Contains(unit)) continue;
-                        if (!caster.IsEnemy(unit)) continue;
-                        float dist = Math.Max(0f, (unit.Position - originPos).magnitude - unit.Corpulence - currentTarget.Corpulence);
-                        if (dist <= jumpMeters && dist < bestDist)
-                        {
-                            bestDist = dist;
-                            nextTarget = unit;
-                        }
-                    }
-                    if (nextTarget == null) yield break;
-                    usedTargets.Add(nextTarget);
-                    currentLauncher = currentTarget;
-                    currentTarget = nextTarget;
-                }
-            }
-        }
-    }
-
-    [Serializable]
-    public sealed class DestructionEnergyAuraData
-    {
-        [Newtonsoft.Json.JsonProperty] public int RemainingRounds = 1;
-        [Newtonsoft.Json.JsonProperty] public bool Initialized;
-        [Newtonsoft.Json.JsonProperty] public string BlastType1 = "Bludgeoning";
-        [Newtonsoft.Json.JsonProperty] public string BlastType2 = "";
-        [Newtonsoft.Json.JsonProperty] public bool EnhanceDamage;
-    }
-
-    [TypeId("b7a1c0024d9a4c1b8e21a00100000007")]
-    public sealed class DestructionEnergyAuraComponent : UnitBuffComponentDelegate<DestructionEnergyAuraData>,
-        ITurnBasedUnitTurnEndedHandler, ITickEachRound, IGlobalSubscriber
-    {
-        [ThreadStatic]
-        internal static SphereAbilityRecipe PendingRecipe;
-
-        private IFxHandle m_AuraFxHandle;
-
-        protected override void OnTurnOn()
-        {
-            base.OnTurnOn();
-            if (!Data.Initialized)
-            {
-                Data.Initialized = true;
-                int mod = Owner?.Descriptor != null ? SpheresRules.GetCastingModifier(Owner.Descriptor) : 0;
-                int rounds = Math.Max(1, mod);
-                if (Context != null && Context.HasMetamagic(Metamagic.Extend))
-                    rounds *= 2;
-                Data.RemainingRounds = rounds;
-                if (PendingRecipe != null)
-                {
-                    Data.BlastType1 = PendingRecipe.GetSelection("BlastType1", "Bludgeoning");
-                    Data.BlastType2 = PendingRecipe.GetSelection("BlastType2", "");
-                    Data.EnhanceDamage = PendingRecipe.HasFlag("EnhanceDamage");
-                }
-            }
-            RefreshVisual();
-        }
-
-        protected override void OnPostLoad()
-        {
-            base.OnPostLoad();
-            RefreshVisual();
-        }
-
-        protected override void OnTurnOff()
-        {
-            if (m_AuraFxHandle != null)
-            {
-                FxHelper.Destroy(m_AuraFxHandle);
-                m_AuraFxHandle = null;
-            }
-            base.OnTurnOff();
-        }
-
-        internal void RefreshVisual()
-        {
-            if (m_AuraFxHandle != null)
-            {
-                FxHelper.Destroy(m_AuraFxHandle);
-                m_AuraFxHandle = null;
-            }
-
-            if (Owner?.View == null || Owner.State.IsDead) return;
-            var prefab = new PrefabLink { AssetId = AuraRadiusVisual01458.RingAsset }.Load();
-            if (prefab == null) return;
-
-            var handle = FxHelper.SpawnFxOnUnit(prefab, Owner.View);
-            if (handle == null) return;
-            m_AuraFxHandle = handle;
-
-            int cl = Owner.Descriptor != null ? SpheresRules.GetSphereCasterLevel(Owner.Descriptor, SphereIds.Destruction) : 1;
-            float radiusFeet = 5f + 5f * (cl / 10);
-            float scaleFactor = Mathf.Clamp(radiusFeet / AuraRadiusVisual01458.SourceRadiusFeet, 0.1f, 4f);
-
-            var recipe = new SphereAbilityRecipe
-            {
-                SphereId = SphereIds.Destruction,
-                TemplateKey = "EnergyAura"
-            };
-            recipe.SetSelection("BlastType1", Data.BlastType1);
-            recipe.SetSelection("BlastType2", Data.BlastType2);
-            Color tint = SphereDestruction.GetBlastTintColor(recipe);
-
-            handle.RunAfterSpawn(go =>
-            {
-                if (go == null || handle.IsDestroyed) return;
-                SphereDestruction.ApplyFxScale(go, scaleFactor);
-                SphereDestruction.ApplyFxTint(go, tint);
-            });
-        }
-
-        public void HandleUnitTurnEnded(UnitEntityData unit)
-        {
-            if (!CombatController.IsInTurnBasedCombat()) return;
-            if (Owner == null || unit != Owner) return;
-            PulseAndTick();
-        }
-
-        public void OnNewRound()
-        {
-            if (CombatController.IsInTurnBasedCombat()) return;
-            PulseAndTick();
-        }
-
-        private void PulseAndTick()
-        {
-            if (Owner == null || Owner.State.IsDead || Context == null)
-            {
-                Buff?.Remove();
-                return;
-            }
-
-            int cl = Context.Params?.CasterLevel ?? SpheresRules.GetSphereCasterLevel(Owner.Descriptor, SphereIds.Destruction);
-            int dc = Context.Params?.DC ?? SpheresRules.GetSphereDC(Owner.Descriptor, SphereIds.Destruction);
-            float radiusMeters = (5 + 5 * (cl / 10)).Feet().Meters;
-
-            var recipe = new SphereAbilityRecipe
-            {
-                SphereId = SphereIds.Destruction,
-                TemplateKey = "EnergyAura"
-            };
-            recipe.SetSelection("BlastType1", Data.BlastType1);
-            recipe.SetSelection("BlastType2", Data.BlastType2);
-            recipe.SetFlag("EnhanceDamage", Data.EnhanceDamage);
-
-            var targets = Game.Instance.State.Units
-                .Where(u => u != null && !u.Descriptor.State.IsDead && Owner.IsEnemy(u)
-                    && Math.Max(0f, (u.Position - Owner.Position).magnitude - u.Corpulence - Owner.Corpulence) <= radiusMeters)
-                .ToList();
-
-            foreach (var target in targets)
-            {
-                var sr = Context.TriggerRule(new RuleSpellResistanceCheck(Context, target));
-                if (sr.IsSpellResisted) continue;
-
-                var save = Context.TriggerRule(new RuleSavingThrow(target, SavingThrowType.Reflex, dc));
-                if (save.IsPassed && Context.HasMetamagic(Metamagic.Persistent))
-                    save = Context.TriggerRule(new RuleSavingThrow(target, SavingThrowType.Reflex, dc) { PersistentSpell = true });
-                if (save.Success) continue;
-
-                bool prevMin = SphereDestruction.s_InMinimizedBlastDamage;
-                SphereDestruction.s_InMinimizedBlastDamage = true;
-                try
-                {
-                    ContextActionDestructiveBlast.ExecuteBlast(Context, Owner, target, recipe, isAoE: false, applyEnergyAuraBuff: false);
-                }
-                finally
-                {
-                    SphereDestruction.s_InMinimizedBlastDamage = prevMin;
-                }
-            }
-
-            Data.RemainingRounds--;
-            if (Data.RemainingRounds <= 0)
-                Buff?.Remove();
-        }
-    }
-
-    [TypeId("b7a1c0024d9a4c1b8e21a00100000004")]
-    public sealed class ContextActionDestructiveBlast : ContextAction
-    {
-        public bool IsAoE = false;
-        public string ShapeId = "Ray";
-
-        public override string GetCaption() => "Destructive Blast";
-
-        public override void RunAction()
-        {
-            var caster = Context?.MaybeCaster;
-            var target = Target?.Unit;
-            if (caster?.Descriptor == null || target == null) return;
-
-            var recipe = SphereDestruction.ResolveRecipe(caster.Descriptor, Context?.SourceAbility, ShapeId);
-            ExecuteBlast(Context, caster, target, recipe, IsAoE);
-        }
-
-        internal static void ExecuteBlast(MechanicsContext context, UnitEntityData caster, UnitEntityData target, SphereAbilityRecipe recipe, bool isAoE, bool applyEnergyAuraBuff = true)
-        {
-            if (context == null || caster?.Descriptor == null || recipe == null) return;
-
-            string shapeKey = string.IsNullOrEmpty(recipe.TemplateKey) ? "Ray" : recipe.TemplateKey;
-            if (applyEnergyAuraBuff && shapeKey == "EnergyAura")
-            {
-                if (SphereDestruction.EnergyAuraBuff != null)
-                {
-                    var prevPending = DestructionEnergyAuraComponent.PendingRecipe;
-                    DestructionEnergyAuraComponent.PendingRecipe = recipe;
-                    try
-                    {
-                        int mod = SpheresRules.GetCastingModifier(caster.Descriptor);
-                        int rounds = Math.Max(1, mod);
-                        if (context.HasMetamagic(Metamagic.Extend))
-                            rounds *= 2;
-                        var auraBuff = caster.Descriptor.AddBuff(SphereDestruction.EnergyAuraBuff, context, TimeSpan.FromSeconds(rounds * 6));
-                        var runtime = auraBuff?.Components.FirstOrDefault(c => c.SourceBlueprintComponent is DestructionEnergyAuraComponent);
-                        var data = runtime?.GetData<DestructionEnergyAuraData>();
-                        if (data != null)
-                        {
-                            data.BlastType1 = recipe.GetSelection("BlastType1", "Bludgeoning");
-                            data.BlastType2 = recipe.GetSelection("BlastType2", "");
-                            data.EnhanceDamage = recipe.HasFlag("EnhanceDamage");
-                        }
-                    }
-                    finally
-                    {
-                        DestructionEnergyAuraComponent.PendingRecipe = prevPending;
-                    }
-                }
-                return;
-            }
-
-            if (target == null) return;
-            if (isAoE && context.HasMetamagic(Metamagic.Selective) && !caster.IsEnemy(target))
-                return;
-
-            int cl = context.Params?.CasterLevel ?? SpheresRules.GetSphereCasterLevel(caster.Descriptor, SphereIds.Destruction);
-            int dc = context.Params?.DC ?? SpheresRules.GetSphereDC(caster.Descriptor, SphereIds.Destruction);
-            bool enhanceDamage = recipe.HasFlag("EnhanceDamage");
-            int maxBaseDice = context.HasMetamagic(Metamagic.Intensified) ? 15 : 10;
-            int diceCount = enhanceDamage ? Math.Max(2, cl) : (1 + Math.Max(0, cl - 1) / 2);
-            if (!enhanceDamage && diceCount > maxBaseDice) diceCount = maxBaseDice;
-
-            string rawType1 = recipe.GetSelection("BlastType1", "Bludgeoning");
-            string rawType2 = recipe.GetSelection("BlastType2", "");
-            bool hasAdmixture = SphereDestruction.AdmixtureTalent != null
-                && caster.Descriptor.HasFact(SphereDestruction.AdmixtureTalent)
-                && !string.IsNullOrEmpty(rawType2)
-                && rawType2 != rawType1
-                && SphereDestruction.HasBlastType(caster.Descriptor, rawType2);
-
-            string type1 = SphereDestruction.HasBlastType(caster.Descriptor, rawType1) ? rawType1 : "Bludgeoning";
-            string type2 = hasAdmixture ? rawType2 : null;
-
-            int perDieBonus = 0;
-            if (Incanter.Class != null && Incanter.DestructionSpecFeature != null && caster.Descriptor.HasFact(Incanter.DestructionSpecFeature))
-            {
-                int incLevel = caster.Descriptor.Progression.GetClassLevel(Incanter.Class);
-                if (incLevel >= 11) perDieBonus += 2;
-                else if (incLevel >= 3) perDieBonus += 1;
-            }
-
-            bool isUnshaped = shapeKey == "Ray" || shapeKey == "Touch";
-            if (isUnshaped && SphereDestruction.FocusedBlastTalent != null && caster.Descriptor.HasFact(SphereDestruction.FocusedBlastTalent))
-                perDieBonus += 1;
-
-            bool isBolstered = context.HasMetamagic(Metamagic.Bolstered);
-            if (isBolstered)
-                perDieBonus += 2;
-
-            bool isEmpower = context.HasMetamagic(Metamagic.Empower);
-            bool isMaximize = context.HasMetamagic(Metamagic.Maximize);
-
-            bool useCrafted = type2 == null && type1 == "Bludgeoning"
-                && SphereDestruction.CraftedBlastTalent != null
-                && caster.Descriptor.HasFact(SphereDestruction.CraftedBlastTalent);
-
-            bool savedHalf = false;
-            if (isAoE)
-            {
-                var saveRule = context.TriggerRule(new RuleSavingThrow(target, SavingThrowType.Reflex, dc));
-                if (saveRule.IsPassed && context.HasMetamagic(Metamagic.Persistent))
-                    saveRule = context.TriggerRule(new RuleSavingThrow(target, SavingThrowType.Reflex, dc) { PersistentSpell = true });
-                savedHalf = saveRule.Success;
-            }
-
-            void ApplyDamageMetamagic(BaseDamage dmg)
-            {
-                if (dmg == null) return;
-                if (isEmpower) dmg.EmpowerBonus.Set(1.5f, Metamagic.Empower);
-                if (isMaximize) dmg.CalculationType.Set(DamageCalculationType.Maximized, Metamagic.Maximize);
-            }
-
-            void TryTriggerBolsteredAoE(BaseDamage primaryDmg, int diceForBolster)
-            {
-                if (!isBolstered) return;
-                var abCtx = context as AbilityExecutionContext ?? (context.SourceAbilityContext as AbilityExecutionContext);
-                if (abCtx == null) return;
-                abCtx.BolsteredMetamagicTargets.Add(target);
-                int bolsteredBonus = 2 * diceForBolster;
-                var dmgTypeDesc = primaryDmg.CreateTypeDescription();
-                foreach (var nearby in MetamagicHelper.GetBolsteredAreaEffectUnits(target.Position))
-                {
-                    if (nearby == null || abCtx.BolsteredMetamagicTargets.Contains(nearby)) continue;
-                    if (!nearby.IsEnemy(caster) || nearby.Descriptor.State.IsFinallyDead) continue;
-                    nearby.Ensure<UnitPartBolsteredAoE>().AddDamage(abCtx, dmgTypeDesc, bolsteredBonus);
-                }
-            }
-
-            void TryTriggerToppling(int dealtDamage)
-            {
-                if (dealtDamage <= 0 || target.HPLeft <= 0) return;
-                if (type1 != "Force" && type2 != "Force") return;
-                if (!context.HasMetamagic(TopplingSpell.Metamagic)) return;
-                if (!s_ToppledTargets.GetValue(context, _ => new HashSet<string>()).Add(target.UniqueId)) return;
-                var stat = SpheresRules.GetCastingAbility(caster.Descriptor);
-                context.TriggerRule(new RuleCombatManeuver(caster, target, CombatManeuver.Trip)
-                {
-                    Reason = new RuleReason(context),
-                    ReplaceBaseStat = stat,
-                    ReplaceAttackBonus = cl,
-                    IgnoreConcealment = true
-                });
-            }
-
-            if (type2 == null)
-            {
-                var dmg = BuildDamage(type1, diceCount, perDieBonus * diceCount, useCrafted);
-                ApplyDamageMetamagic(dmg);
-                var deal = new RuleDealDamage(caster, target, new DamageBundle(dmg))
-                {
-                    HalfBecauseSavingThrow = savedHalf,
-                    DisablePrecisionDamage = isBolstered
-                };
-                context.TriggerRule(deal);
-                TryTriggerBolsteredAoE(dmg, diceCount);
-                if (deal.Result > 0)
-                {
-                    if (SphereDestruction.ChainStates.TryGetValue(context, out var chainState))
-                        chainState.LastTargetDamaged = true;
-                    TryApplyCascadeFailure(context, caster, target);
-                }
-                ApplyTypeEffect(context, caster, target, type1, diceCount, dc);
-                TryTriggerToppling(deal.Result);
-            }
-            else
-            {
-                int dice1 = Math.Max(1, diceCount / 2);
-                int dice2 = Math.Max(1, diceCount - dice1);
-                var dmg1 = BuildDamage(type1, dice1, perDieBonus * dice1, false);
-                var dmg2 = BuildDamage(type2, dice2, perDieBonus * dice2, false);
-                ApplyDamageMetamagic(dmg1);
-                ApplyDamageMetamagic(dmg2);
-                var deal = new RuleDealDamage(caster, target, new DamageBundle(dmg1, dmg2))
-                {
-                    HalfBecauseSavingThrow = savedHalf,
-                    DisablePrecisionDamage = isBolstered
-                };
-                context.TriggerRule(deal);
-                TryTriggerBolsteredAoE(dmg1, diceCount);
-                if (deal.Result > 0)
-                {
-                    if (SphereDestruction.ChainStates.TryGetValue(context, out var chainState))
-                        chainState.LastTargetDamaged = true;
-                    TryApplyCascadeFailure(context, caster, target);
-                }
-                ApplyTypeEffect(context, caster, target, type1, dice1, dc);
-                ApplyTypeEffect(context, caster, target, type2, dice2, dc);
-                TryTriggerToppling(deal.Result);
-            }
-        }
-
-        internal static void TryApplyCascadeFailure(MechanicsContext context, UnitEntityData caster, UnitEntityData target)
-        {
-            if (context == null || caster?.Descriptor == null || target?.Descriptor == null) return;
-            if (target.HPLeft <= 0) return;
-            if (SphereDestruction.CascadeFailureTalent == null || SphereDestruction.CascadeFailureDebuff == null) return;
-            if (!caster.Descriptor.HasFact(SphereDestruction.CascadeFailureTalent)) return;
-            target.Descriptor.AddBuff(SphereDestruction.CascadeFailureDebuff, context, null);
-        }
-
-        private static BaseDamage BuildDamage(string typeId, int dice, int bonus, bool crafted)
-        {
-            var formula = new DiceFormula(dice, DiceType.D6);
-            switch (typeId)
-            {
-                case "Acid":
-                    return new EnergyDamage(formula, bonus, DamageEnergyType.Acid);
-                case "Cold":
-                    return new EnergyDamage(formula, bonus, DamageEnergyType.Cold);
-                case "Electricity":
-                    return new EnergyDamage(formula, bonus, DamageEnergyType.Electricity);
-                case "Fire":
-                    return new EnergyDamage(formula, bonus, DamageEnergyType.Fire);
-                case "Force":
-                    return new ForceDamage(new ModifiableDiceFormula(formula), bonus);
-                default:
-                {
-                    var form = crafted
-                        ? (PhysicalDamageForm.Bludgeoning | PhysicalDamageForm.Piercing | PhysicalDamageForm.Slashing)
-                        : PhysicalDamageForm.Bludgeoning;
-                    var phys = new PhysicalDamage(new ModifiableDiceFormula(formula), bonus, form);
-                    if (crafted)
-                        SphereDestruction.CraftedBlastDamages.Add(phys, new object());
-                    return phys;
-                }
-            }
-        }
-
-        private static readonly ConditionalWeakTable<MechanicsContext, HashSet<string>> s_ToppledTargets =
-            new ConditionalWeakTable<MechanicsContext, HashSet<string>>();
-
-        private static void ApplyTypeEffect(MechanicsContext context, UnitEntityData caster, UnitEntityData target, string typeId, int diceCount, int dc)
-        {
-            if (target.HPLeft <= 0) return;
-            int mult = context != null && context.HasMetamagic(Metamagic.Extend) ? 2 : 1;
-            switch (typeId)
-            {
-                case "Acid":
-                {
-                    var buff = target.Descriptor.AddBuff(SphereDestruction.AcidDotBuff, context, TimeSpan.FromSeconds(6 * mult));
-                    var runtime = buff?.Components.FirstOrDefault(c => c.SourceBlueprintComponent is DestructionAcidDotComponent);
-                    var data = runtime?.GetData<DestructionAcidDotData>();
-                    if (data != null) data.DamageAmount = Math.Max(1, diceCount);
-                    break;
-                }
-                case "Cold":
-                {
-                    var save = context.TriggerRule(new RuleSavingThrow(target, SavingThrowType.Fortitude, dc));
-                    if (save.IsPassed && context.HasMetamagic(Metamagic.Persistent))
-                        save = context.TriggerRule(new RuleSavingThrow(target, SavingThrowType.Fortitude, dc) { PersistentSpell = true });
-                    if (!save.Success)
-                        target.Descriptor.AddBuff(SphereDestruction.FrostStaggeredBuff, context, TimeSpan.FromSeconds(6 * mult));
-                    break;
-                }
-                case "Electricity":
-                {
-                    // Electric Blast penalty (-3) applies directly to attack rolls and saving throws against this blast,
-                    // not as a lingering debuff after hit.
-                    break;
-                }
-                case "Fire":
-                {
-                    var save = context.TriggerRule(new RuleSavingThrow(target, SavingThrowType.Reflex, dc));
-                    if (save.IsPassed && context.HasMetamagic(Metamagic.Persistent))
-                        save = context.TriggerRule(new RuleSavingThrow(target, SavingThrowType.Reflex, dc) { PersistentSpell = true });
-                    if (!save.Success)
-                        target.Descriptor.AddBuff(SphereDestruction.FireBurningBuff, context, TimeSpan.FromSeconds(18 * mult));
-                    break;
-                }
-                case "Force":
-                {
-                    var save = context.TriggerRule(new RuleSavingThrow(target, SavingThrowType.Reflex, dc));
-                    if (save.IsPassed && context.HasMetamagic(Metamagic.Persistent))
-                        save = context.TriggerRule(new RuleSavingThrow(target, SavingThrowType.Reflex, dc) { PersistentSpell = true });
-                    if (!save.Success && SphereDestruction.ForceProneBuff != null)
-                        target.Descriptor.AddBuff(SphereDestruction.ForceProneBuff, context, TimeSpan.FromSeconds(6 * mult));
-                    break;
-                }
-            }
-        }
-    }
-
-    internal sealed class DestructionWorkbenchProvider : ISphereWorkbenchProvider
-    {
-        public string SphereId => SphereIds.Destruction;
-        public string DisplayName => "破坏魔域";
-
-        public bool IsUnlocked(UnitDescriptor unit) => SpheresCore.HasDestructionSphere(unit);
-
-        public SphereAbilityRecipe CreateDefaultRecipe() => SphereDestruction.CreateDefaultRecipe();
-
-        public void NormalizeRecipe(UnitDescriptor unit, SphereAbilityRecipe recipe) =>
-            SphereDestruction.NormalizeRecipe(unit, recipe);
-
-        public IReadOnlyList<WorkbenchTemplateOption> GetTemplates(UnitDescriptor unit)
-        {
-            var list = new List<WorkbenchTemplateOption>();
-            foreach (var shapeId in SphereDestruction.BlastShapes)
-            {
-                if (!SphereDestruction.HasShape(unit, shapeId)) continue;
-                string desc;
-                switch (shapeId)
-                {
-                    case "Ray": desc = "远程接触攻击（默认形态），近距射程"; break;
-                    case "Touch": desc = "近战接触攻击，接触射程"; break;
-                    case "ExplosiveOrb": desc = "指定点 5 尺半径爆炸（反射豁免减半）"; break;
-                    case "SculptCone": desc = "30 尺锥形范围伤害（+1 SP，反射豁免减半）"; break;
-                    case "SculptLine": desc = "60 尺线形范围伤害（+1 SP，反射豁免减半）"; break;
-                    case "Chain": desc = "链式远程接触攻击（+1 SP，至多 1 + 1/2 CL 个目标，未命中或未伤则中断）"; break;
-                    case "EnergyAura": desc = "移动动作开启能量光环（+1 SP），每回合结束对周围敌对生物造成最小伤害（反射抵消）"; break;
-                    default: desc = ""; break;
-                }
-                list.Add(new WorkbenchTemplateOption(shapeId, SphereDestruction.BlastShapeLabel(shapeId), desc));
-            }
-            return list;
-        }
-
-        public IReadOnlyList<WorkbenchChoiceGroup> GetChoiceGroups(UnitDescriptor unit, SphereAbilityRecipe recipe)
-        {
-            var groups = new List<WorkbenchChoiceGroup>();
-
-            string BlastDesc(string typeId)
-            {
-                switch (typeId)
-                {
-                    case "Bludgeoning": return "默认钝击伤害，无额外消耗";
-                    case "Acid": return "强酸伤害，下回合额外承受每骰 1 点酸伤";
-                    case "Cold": return "寒冷伤害，强韧豁免未通过则恍惚 1 轮";
-                    case "Electricity": return "电击伤害，穿金属甲或金属构成敌人对抗此轰击承受 -3 减值";
-                    case "Fire": return "火焰伤害，反射豁免未通过则点燃（1d6/轮）";
-                    case "Force": return "力场伤害（+1 SP），反射未通过则倒地";
-                    default: return "";
-                }
-            }
-
-            var primaryItems = new List<WorkbenchOptionItem>();
-            foreach (var typeId in SphereDestruction.BlastTypes)
-            {
-                if (!SphereDestruction.HasBlastType(unit, typeId)) continue;
-                int extra = typeId == "Force" ? 1 : 0;
-                primaryItems.Add(new WorkbenchOptionItem(typeId, SphereDestruction.BlastTypeLabel(typeId), BlastDesc(typeId), extra));
-            }
-            groups.Add(new WorkbenchChoiceGroup("BlastType1", "主轰击类型", false, "", primaryItems));
-
-            if (SphereDestruction.AdmixtureTalent != null && unit != null && unit.HasFact(SphereDestruction.AdmixtureTalent))
-            {
-                string t1 = recipe?.GetSelection("BlastType1", "Bludgeoning") ?? "Bludgeoning";
-                var secItems = new List<WorkbenchOptionItem>();
-                foreach (var typeId in SphereDestruction.BlastTypes)
-                {
-                    if (typeId == t1 || !SphereDestruction.HasBlastType(unit, typeId)) continue;
-                    int extra = 1 + (typeId == "Force" ? 1 : 0);
-                    secItems.Add(new WorkbenchOptionItem(typeId, SphereDestruction.BlastTypeLabel(typeId), "混合副类型（+1 SP，伤害各半、效果叠加）", extra));
-                }
-                groups.Add(new WorkbenchChoiceGroup("BlastType2", "混合轰击副类型 (+1 SP)", true, "无", secItems));
-            }
-
-            return groups;
-        }
-
-        public IReadOnlyList<WorkbenchOptionItem> GetToggleOptions(UnitDescriptor unit, SphereAbilityRecipe recipe)
-        {
-            var list = new List<WorkbenchOptionItem>
-            {
-                new WorkbenchOptionItem("EnhanceDamage", "强化伤害 (+1 SP)", "将破坏轰击伤害提升至每施法者等级 1d6（至少 2d6）", 1)
-            };
-            if (SphereDestruction.GatherEnergyTalent != null && unit != null && unit.HasFact(SphereDestruction.GatherEnergyTalent))
-                list.Add(new WorkbenchOptionItem("GatherEnergy", "聚集能量 (-1 SP)", "施法动作升为整轮动作，本次魔力点消耗 -1（最低 0）", -1));
-            if (SphereDestruction.ExplosiveOrbTalent != null && unit != null && unit.HasFact(SphereDestruction.ExplosiveOrbTalent) && recipe?.TemplateKey == "ExplosiveOrb")
-                list.Add(new WorkbenchOptionItem("ExpandOrb", "扩展爆裂球体 (+1 SP)", "将爆炸半径提升至 10 尺 + 5 尺/CL", 1));
-            return list;
-        }
-
-        public int CalculateCost(UnitDescriptor unit, SphereAbilityRecipe recipe) =>
-            SphereDestruction.CalculateRecipeCost(unit, recipe, recipe?.TemplateKey);
-
-        public bool IsFullRound(UnitDescriptor unit, SphereAbilityRecipe recipe) =>
-            recipe != null && recipe.TemplateKey != "EnergyAura" && recipe.HasFlag("GatherEnergy")
-            && SphereDestruction.GatherEnergyTalent != null && unit != null && unit.HasFact(SphereDestruction.GatherEnergyTalent);
-
-        public string DescribeRecipe(UnitDescriptor unit, SphereAbilityRecipe recipe) =>
-            SphereDestruction.DescribeRecipe(unit, recipe);
-
-        public Sprite GetIcon(SphereAbilityRecipe recipe) =>
-            SphereDestruction.GetBlastIcon(recipe?.GetSelection("BlastType1", "Bludgeoning") ?? "Bludgeoning");
-
-        public int GetCustomSlotCount(string templateKey) => SphereDestruction.CustomSlotsPerShape;
-
-        public BlueprintAbility GetCustomSlotBlueprint(string templateKey, int slotIndex) =>
-            SphereDestruction.GetCustomSlotBlueprint(templateKey, slotIndex);
-
-        public void ExecuteRecipe(SphereAbilityRecipe recipe, MechanicsContext context, TargetWrapper target)
-        {
-            bool isAoE = recipe?.TemplateKey == "ExplosiveOrb" || recipe?.TemplateKey == "SculptCone" || recipe?.TemplateKey == "SculptLine";
-            ContextActionDestructiveBlast.ExecuteBlast(context, context?.MaybeCaster, target?.Unit, recipe, isAoE);
         }
     }
 }
