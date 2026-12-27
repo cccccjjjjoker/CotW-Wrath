@@ -1826,6 +1826,7 @@ namespace CallOfTheWild.Wrath.Prototype
             public MetamagicData Spell1MetaOverride;
             public MetamagicData Spell2MetaOverride;
             public MetamagicData Spell3MetaOverride;
+            public MetamagicData SavedMeta1, SavedMeta2, SavedMeta3;
             public readonly ReactiveProperty<AbilityDataVM> Spell3Prop = new ReactiveProperty<AbilityDataVM>();
         }
 
@@ -2325,6 +2326,11 @@ namespace CallOfTheWild.Wrath.Prototype
                 if (abilityData != null && (abilityData.SpellLevel == 0 || abilityData.MagicHackData != null)) return;
                 RegisterMixerInput(__instance);
                 var st = s_MixerStates.GetOrCreateValue(__instance);
+                if (abilityData?.Blueprint != null && abilityData.Blueprint == st.Spell2?.Blueprint)
+                {
+                    st.Spell2 = st.Spell1;
+                    st.Spell2MetaOverride = st.Spell1MetaOverride;
+                }
                 if (abilityData?.Blueprint != null && st.Spell3Bp == abilityData.Blueprint)
                 {
                     st.Spell3 = st.Spell1;
@@ -2334,7 +2340,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 }
                 st.Spell1 = abilityData;
                 st.Spell1MetaOverride = abilityData?.MetamagicData?.Clone();
-                ReapplyMixerMetamagic(__instance);
+                MixerUpdateResultMethod.Invoke(__instance, null);
             }
         }
 
@@ -2347,6 +2353,11 @@ namespace CallOfTheWild.Wrath.Prototype
                 if (abilityData != null && (abilityData.SpellLevel == 0 || abilityData.MagicHackData != null)) return;
                 RegisterMixerInput(__instance);
                 var st = s_MixerStates.GetOrCreateValue(__instance);
+                if (abilityData?.Blueprint != null && abilityData.Blueprint == st.Spell1?.Blueprint)
+                {
+                    st.Spell1 = st.Spell2;
+                    st.Spell1MetaOverride = st.Spell2MetaOverride;
+                }
                 if (abilityData?.Blueprint != null && st.Spell3Bp == abilityData.Blueprint)
                 {
                     st.Spell3 = st.Spell2;
@@ -2356,7 +2367,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 }
                 st.Spell2 = abilityData;
                 st.Spell2MetaOverride = abilityData?.MetamagicData?.Clone();
-                ReapplyMixerMetamagic(__instance);
+                MixerUpdateResultMethod.Invoke(__instance, null);
             }
         }
 
@@ -2381,6 +2392,9 @@ namespace CallOfTheWild.Wrath.Prototype
                 var unit = __instance.Unit?.Value;
                 var part = unit?.Get<UnitPartTwinweave>();
                 var currentSpell = AccessTools.Field(typeof(SpellbookMagicHackMixerVM), "m_CurrentSpell")?.GetValue(__instance) as AbilityData;
+                var hack = currentSpell?.MagicHackData;
+                if (hack?.Spell1 != null) st.Spell1 = book.GetKnownSpell(hack.Spell1);
+                if (hack?.Spell2 != null) st.Spell2 = book.GetKnownSpell(hack.Spell2);
                 if (part != null && currentSpell?.Blueprint != null &&
                     part.FusedMetamagicEntries.TryGetValue(currentSpell.Blueprint.AssetGuid.ToString(), out var saved))
                 {
@@ -2405,6 +2419,10 @@ namespace CallOfTheWild.Wrath.Prototype
                 {
                     st.Spell3Prop.Value = new AbilityDataVM(null, book, null);
                 }
+                st.SavedMeta1 = st.Spell1MetaOverride?.Clone();
+                st.SavedMeta2 = st.Spell2MetaOverride?.Clone();
+                st.SavedMeta3 = st.Spell3MetaOverride?.Clone();
+                __instance.HasChanges.Value = __instance.CanCombine.Value = false;
             }
         }
 
@@ -2425,6 +2443,8 @@ namespace CallOfTheWild.Wrath.Prototype
             private static void Prefix(SpellbookMagicHackMixerVM __instance)
             {
                 if (__instance?.Spellbook?.Value == null || !IsTwinweaveBook(__instance.Spellbook.Value.Blueprint)) return;
+                // Recheck synchronously before the native delete-and-replace path.
+                MixerUpdateResultMethod.Invoke(__instance, null);
                 if (!__instance.CanCombine.Value) return;
                 var unit = __instance.Unit?.Value;
                 var spell = __instance.Result?.Value?.SpellData;
@@ -2462,7 +2482,19 @@ namespace CallOfTheWild.Wrath.Prototype
 
             var currentSpellField = AccessTools.Field(typeof(SpellbookMagicHackMixerVM), "m_CurrentSpell");
             var currentSpell = currentSpellField?.GetValue(vm) as AbilityData;
-            if (currentSpell?.MagicHackData == null) return;
+            var input = MixerCurrentInputField?.GetValue(vm);
+            BlueprintAbility Selected(string key) => input == null ? null :
+                (AccessTools.Field(input.GetType(), key)?.GetValue(input) as ReactiveProperty<BlueprintAbility>)?.Value;
+            var first = Selected("Spell_1");
+            var second = Selected("Spell_2");
+            if (first == null || second == null || first == second || vm.SpellSchools.Count == 0 ||
+                vm.SpellTargetTypes.Count == 0 || currentSpell?.MagicHackData == null ||
+                currentSpell.MagicHackData.Spell1 != first || currentSpell.MagicHackData.Spell2 != second)
+            {
+                vm.CanCombine.Value = false;
+                vm.Result.Value = new AbilityDataVM(null, book, null);
+                return;
+            }
 
             var st = s_MixerStates.GetOrCreateValue(vm);
             if (st.Spell3Bp != null)
@@ -2507,8 +2539,11 @@ namespace CallOfTheWild.Wrath.Prototype
             };
             currentSpellField.SetValue(vm, newData);
             vm.Result.Value = new AbilityDataVM(newData, book, null);
-            vm.HasChanges.Value = true;
-            vm.CanCombine.Value = true;
+            bool Same(MetamagicData a, MetamagicData b) => object.Equals(a?.NotEmpty == true ? a : null, b?.NotEmpty == true ? b : null);
+            bool changed = vm.HasChanges.Value || st.Spell3Bp != st.SavedSpell3Bp ||
+                !Same(m1, st.SavedMeta1) || !Same(m2, st.SavedMeta2) || !Same(m3, st.SavedMeta3);
+            vm.HasChanges.Value = changed;
+            vm.CanCombine.Value = changed;
         }
 
         // ---------------- Flesh Decay & Stat Replacement Helpers ----------------
@@ -2671,11 +2706,13 @@ namespace CallOfTheWild.Wrath.Prototype
             if (lvl >= 6)
             {
                 var now = Game.Instance.TimeController.GameTime;
-                if (now > part.FreeCastExpireTime)
+                if (now < part.EchoUsedUntil) return;
+                if (now >= part.FreeCastExpireTime)
+                {
                     part.FreeCastMaxLevel = spellLevel;
-                else
-                    part.FreeCastMaxLevel = Math.Max(part.FreeCastMaxLevel, spellLevel);
-                part.FreeCastExpireTime = now + 1.Rounds().Seconds;
+                    part.FreeCastExpireTime = now + 1.Rounds().Seconds;
+                }
+                else part.FreeCastMaxLevel = Math.Max(part.FreeCastMaxLevel, spellLevel);
             }
         }
 
@@ -2692,8 +2729,9 @@ namespace CallOfTheWild.Wrath.Prototype
                 if (part == null || part.FreeCastMaxLevel <= 0) return true;
 
                 var now = Game.Instance.TimeController.GameTime;
-                if (now <= part.FreeCastExpireTime && __instance.SpellLevel < part.FreeCastMaxLevel)
+                if (now < part.FreeCastExpireTime && __instance.SpellLevel < part.FreeCastMaxLevel)
                 {
+                    part.EchoUsedUntil = part.FreeCastExpireTime;
                     part.FreeCastMaxLevel = 0;
                     part.FreeCastExpireTime = TimeSpan.Zero;
                     return false;
@@ -2851,12 +2889,12 @@ namespace CallOfTheWild.Wrath.Prototype
         public int WisForDexCount;
         public int ChaForConCount;
         public int IntForStrCount;
-        public int PendingSrRewardLevel;
-        public int FreeCastMaxLevel;
-        public TimeSpan FreeCastExpireTime;
-
-        public readonly Dictionary<string, TimeSpan> CurseImmunityUntil = new Dictionary<string, TimeSpan>();
-        public readonly Dictionary<string, TimeSpan> CharmCheckedUntil = new Dictionary<string, TimeSpan>();
+        [JsonProperty] public TimeSpan EchoUsedUntil;
+        [JsonProperty] public int PendingSrRewardLevel;
+        [JsonProperty] public int FreeCastMaxLevel;
+        [JsonProperty] public TimeSpan FreeCastExpireTime;
+        [JsonProperty] public Dictionary<string, TimeSpan> CurseImmunityUntil = new Dictionary<string, TimeSpan>();
+        [JsonProperty] public Dictionary<string, TimeSpan> CharmCheckedUntil = new Dictionary<string, TimeSpan>();
 
         public SpellDescriptor ActiveAscensionDescriptors
             => AscensionSpellLocked ? (SpellDescriptor)AscensionDescriptors : SpellDescriptor.None;
@@ -3357,7 +3395,7 @@ namespace CallOfTheWild.Wrath.Prototype
 
     public sealed class TwinweaveCounterAuraData
     {
-        public TimeSpan LastTriggerTime;
+        [JsonProperty] public TimeSpan LastTriggerTime;
     }
 
     [AllowedOn(typeof(BlueprintFeature), false)]

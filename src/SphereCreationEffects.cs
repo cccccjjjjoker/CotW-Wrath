@@ -558,7 +558,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 return (maxSize, 1);
 
             // No cap on divided creation count per user design
-            int count = Math.Max(1, maxSmall / unitSmall);
+            int count = recipe.HasFlag("SingleDrop") ? 1 : Math.Max(1, maxSmall / unitSmall);
             return (chosen, count);
         }
 
@@ -835,9 +835,9 @@ namespace CallOfTheWild.Wrath.Prototype
             }
         }
 
-        internal static int ResolveDropWeaponCount(UnitDescriptor unit, BlueprintItemWeapon bpWeapon, string matId, bool larger)
+        internal static int ResolveDropWeaponCount(UnitDescriptor unit, BlueprintItemWeapon bpWeapon, string matId, bool larger, SphereAbilityRecipe recipe = null)
         {
-            if (unit == null || bpWeapon?.Type == null || !HasDividedCreation(unit))
+            if (recipe?.HasFlag("SingleDrop") == true || unit == null || bpWeapon?.Type == null || !HasDividedCreation(unit))
                 return 1;
             int volQ = Math.Max(1, GetWeaponVolumeQuarters(bpWeapon.Type));
             int maxVolQ = GetMaxVolumeQuarters(unit, matId, larger);
@@ -1092,6 +1092,14 @@ namespace CallOfTheWild.Wrath.Prototype
                     recipe.SetSelection("Material", MatWood);
             }
 
+            if (recipe.TemplateKey != TemplateDropObject && recipe.TemplateKey != TemplateDropWeapon)
+                recipe.SetFlag("SingleDrop", false);
+            if (recipe.TemplateKey == TemplateAlterMaterial)
+            {
+                var slot = recipe.GetSelection("MaterialSlot", "");
+                if (slot != "MainHand" && slot != "OffHand" && slot != "Armor" && slot != "Shield")
+                    recipe.SetSelection("MaterialSlot", "MainHand");
+            }
             if (recipe.TemplateKey == TemplateDropObject)
             {
                 string dropSize = recipe.GetSelection("DropSize", "Max");
@@ -1227,6 +1235,7 @@ namespace CallOfTheWild.Wrath.Prototype
             if (recipe.HasFlag("Larger")) cost += 1;
             if (recipe.HasFlag("Lengthened")) cost += 1;
             if (recipe.HasFlag("Acidic")) cost += 1;
+            if (recipe.HasFlag("Plasma")) cost += 1;
             if (recipe.TemplateKey == TemplateGas && recipe.HasFlag("Condensed")) cost += 1;
             if (recipe.TemplateKey == TemplateAcidSplash)
             {
@@ -1280,7 +1289,8 @@ namespace CallOfTheWild.Wrath.Prototype
             else if (tk == TemplateAlterMaterial)
             {
                 parts.Add(recipe.HasFlag("Lengthened") ? "持续：1 小时/CL" : "持续：1 分钟/CL");
-                parts.Add("临时替换材质附魔至盔甲/盾牌/主手武器");
+                string slot = recipe.GetSelection("MaterialSlot", "MainHand");
+                parts.Add("变更材质：" + (slot == "Armor" ? "盔甲" : slot == "Shield" ? "盾牌" : slot == "OffHand" ? "副手武器" : "主手武器"));
                 AppendAlterBurstSummary(unit, recipe, parts);
                 return string.Join(" ｜ ", parts);
             }
@@ -1411,7 +1421,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 {
                     bpWeapon = ResourcesLibrary.TryGetBlueprint<BlueprintItemWeapon>(BlueprintGuid.Parse(wGuid));
                 }
-                int count = ResolveDropWeaponCount(unit, bpWeapon, mat, larger);
+                int count = ResolveDropWeaponCount(unit, bpWeapon, mat, larger, recipe);
                 string countPrefix = count > 1 ? $"{count} × " : "";
                 string statsText = bpWeapon != null ? FormatWeaponStats(bpWeapon) : "";
                 int heightMult = GetDropHeightMultiplier(unit);
@@ -1445,7 +1455,7 @@ namespace CallOfTheWild.Wrath.Prototype
             }
 
             if (recipe.HasFlag("Acidic")) parts.Add("附带强酸（+1d6 酸蚀）");
-            if (recipe.HasFlag("Plasma")) parts.Add("附带火焰（+1d6 火焰）");
+            if (recipe.HasFlag("Plasma")) parts.Add("附带火焰（+1 SP，+1d6 火焰）");
             if (recipe.HasFlag("Lengthened"))
                 parts.Add("免专注（1 小时/CL）");
             else if (recipe.HasFlag("NoConcentration"))

@@ -64,8 +64,9 @@ namespace CallOfTheWild.Wrath.Prototype
     [TypeId("b7a1c0034d9a4c1b8e21a00300000001")]
     public sealed class UnitPartSphereMovementAlter : UnitPart
     {
-        [JsonProperty] public int SlowCount;
-        [JsonProperty] public int SlowCasterMsd;
+        [JsonIgnore] internal readonly Dictionary<object, int> SlowSources = new Dictionary<object, int>();
+        public int SlowCount => SlowSources.Count;
+        public int SlowCasterMsd => SlowCount > 0 ? SlowSources.Values.Max() : 0;
         [JsonProperty] public int LastCheckedTurnRound = -1;
         [JsonProperty] public bool FiveFootStepProvoked;
 
@@ -75,10 +76,10 @@ namespace CallOfTheWild.Wrath.Prototype
     [TypeId("b7a1c0034d9a4c1b8e21a00300000008")]
     public sealed class UnitPartSphereNormalize : UnitPart
     {
-        [JsonProperty] public int AttackCount;
-        [JsonProperty] public int SaveCount;
-        [JsonProperty] public int SkillCount;
-        [JsonProperty] public int OtherCount;
+        [JsonIgnore] public int AttackCount;
+        [JsonIgnore] public int SaveCount;
+        [JsonIgnore] public int SkillCount;
+        [JsonIgnore] public int OtherCount;
 
         public bool HasAny => AttackCount > 0 || SaveCount > 0 || SkillCount > 0 || OtherCount > 0;
     }
@@ -86,8 +87,8 @@ namespace CallOfTheWild.Wrath.Prototype
     [TypeId("b7a1c0034d9a4c1b8e21a00300000009")]
     public sealed class UnitPartSphereViciousAccuracy : UnitPart
     {
-        [JsonProperty] public int PrimaryWeaponCount;
-        [JsonProperty] public int NaturalWeaponCount;
+        [JsonIgnore] public int PrimaryWeaponCount;
+        [JsonIgnore] public int NaturalWeaponCount;
 
         public bool HasAny => PrimaryWeaponCount > 0 || NaturalWeaponCount > 0;
     }
@@ -243,7 +244,12 @@ namespace CallOfTheWild.Wrath.Prototype
         [JsonIgnore] internal int AppliedVigorValue;
         [JsonProperty] public ItemEntity EnchantedItem;
         [JsonIgnore] internal ItemEnchantment AppliedEnchantment;
-        [JsonIgnore] internal List<ItemEnchantment> AppliedEnchantments = new List<ItemEnchantment>();
+        [JsonProperty] internal List<ItemEnchantment> AppliedEnchantments = new List<ItemEnchantment>();
+        [JsonIgnore] internal IFxHandle FxHandle;
+        [JsonIgnore] internal string FxAsset;
+        [JsonIgnore] internal GameObject CustomGo;
+        [JsonIgnore] internal string CustomKey;
+        [JsonIgnore] internal bool CountersApplied;
     }
 
     [Serializable]
@@ -275,12 +281,16 @@ namespace CallOfTheWild.Wrath.Prototype
         IInitiatorRulebookHandler<RuleAttackWithWeapon>,
         IInitiatorRulebookHandler<RuleAttackRoll>,
         IInitiatorRulebookHandler<RulePrepareDamage>,
+        IInitiatorRulebookHandler<RuleSkillCheck>,
         IGlobalSubscriber, ISubscriber
     {
-        private IFxHandle m_BuffFxHandle;
-        private string m_BuffFxAssetId;
-        private GameObject m_CustomBuffFxGo;
-        private string m_CustomBuffFxKey;
+        public void OnEventAboutToTrigger(RuleSkillCheck evt)
+        {
+            if (Data.EffectId == SphereEnhancement.OptCripple && evt.Initiator == Owner &&
+                Owner.Stats.GetStat(evt.StatType) is ModifiableValueAttributeStat)
+                evt.Bonus.AddModifier(-SphereEnhancement.GetCripplePenalty(Data.CasterLevel), Runtime, ModifierDescriptor.Penalty);
+        }
+        public void OnEventDidTrigger(RuleSkillCheck evt) { }
 
         protected override void OnTurnOn() => ApplyEffect();
         protected override void OnTurnOff() => RemoveEffect();
@@ -428,8 +438,7 @@ namespace CallOfTheWild.Wrath.Prototype
         private bool IsWeaponMatchingEffect(ItemEntityWeapon weapon)
         {
             if (weapon?.Blueprint == null) return false;
-            if (Data.NaturalWeapon)
-                return weapon.Blueprint.IsNatural || weapon.Blueprint.IsUnarmed;
+            if (Data.NaturalWeapon && (weapon.Blueprint.IsNatural || weapon.Blueprint.IsUnarmed)) return true;
 
             var primary = Owner?.Body?.PrimaryHand?.MaybeWeapon;
             if (primary == null && Owner?.Body?.PrimaryHand?.MaybeShield?.WeaponComponent != null)
@@ -456,11 +465,13 @@ namespace CallOfTheWild.Wrath.Prototype
             if (Owner == null || string.IsNullOrEmpty(Data.EffectId)) return;
             RemoveEffect(keepFxIfSame: true);
             EnsureBuffFx();
+            Data.CountersApplied = true;
 
             switch (Data.EffectId)
             {
                 case SphereEnhancement.OptEquipMain:
                 case SphereEnhancement.OptEquipOff:
+                case SphereEnhancement.OptNaturalDefense:
                 case SphereEnhancement.OptEquipArmor:
                 case SphereEnhancement.OptEquipShield:
                     ApplyEquipmentEnchant();
@@ -504,7 +515,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 {
                     var vaPart = Owner.Ensure<UnitPartSphereViciousAccuracy>();
                     if (Data.NaturalWeapon) vaPart.NaturalWeaponCount++;
-                    else vaPart.PrimaryWeaponCount++;
+                    vaPart.PrimaryWeaponCount++;
                     break;
                 }
                 case SphereEnhancement.OptNormalizeAttack:
@@ -550,8 +561,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 case SphereEnhancement.OptMoveSlow:
                 {
                     var part = Owner.Ensure<UnitPartSphereMovementAlter>();
-                    part.SlowCount++;
-                    part.SlowCasterMsd = Math.Max(part.SlowCasterMsd, Data.CasterMsd);
+                    part.SlowSources[Runtime] = Data.CasterMsd;
                     Owner.Stats.Speed.UpdateValue();
                     break;
                 }
@@ -633,12 +643,12 @@ namespace CallOfTheWild.Wrath.Prototype
 
             if (!string.IsNullOrEmpty(spec.CustomVfxKey))
             {
-                if (m_CustomBuffFxGo != null && m_CustomBuffFxKey == spec.CustomVfxKey)
+                if (Data.CustomGo != null && Data.CustomKey == spec.CustomVfxKey)
                     return;
                 DestroyBuffFx();
-                m_CustomBuffFxGo = SphereEnhancement.SpawnCustomBuffVfx(spec.CustomVfxKey, Owner);
-                if (m_CustomBuffFxGo != null)
-                    m_CustomBuffFxKey = spec.CustomVfxKey;
+                Data.CustomGo = SphereEnhancement.SpawnCustomBuffVfx(spec.CustomVfxKey, Owner);
+                if (Data.CustomGo != null)
+                    Data.CustomKey = spec.CustomVfxKey;
                 return;
             }
 
@@ -648,7 +658,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 DestroyBuffFx();
                 return;
             }
-            if (m_BuffFxHandle != null && !m_BuffFxHandle.IsDestroyed && m_BuffFxAssetId == link.AssetId)
+            if (Data.FxHandle != null && !Data.FxHandle.IsDestroyed && Data.FxAsset == link.AssetId)
                 return;
 
             DestroyBuffFx();
@@ -659,8 +669,8 @@ namespace CallOfTheWild.Wrath.Prototype
                 var handle = FxHelper.SpawnFxOnUnit(prefab, Owner.View);
                 if (handle != null)
                 {
-                    m_BuffFxHandle = handle;
-                    m_BuffFxAssetId = link.AssetId;
+                    Data.FxHandle = handle;
+                    Data.FxAsset = link.AssetId;
                 }
             }
             catch { }
@@ -668,19 +678,19 @@ namespace CallOfTheWild.Wrath.Prototype
 
         private void DestroyBuffFx()
         {
-            if (m_BuffFxHandle != null)
+            if (Data.FxHandle != null)
             {
-                try { FxHelper.Destroy(m_BuffFxHandle); } catch { }
-                m_BuffFxHandle = null;
+                try { FxHelper.Destroy(Data.FxHandle); } catch { }
+                Data.FxHandle = null;
             }
-            m_BuffFxAssetId = null;
+            Data.FxAsset = null;
 
-            if (m_CustomBuffFxGo != null)
+            if (Data.CustomGo != null)
             {
-                try { UnityEngine.Object.Destroy(m_CustomBuffFxGo); } catch { }
-                m_CustomBuffFxGo = null;
+                try { UnityEngine.Object.Destroy(Data.CustomGo); } catch { }
+                Data.CustomGo = null;
             }
-            m_CustomBuffFxKey = null;
+            Data.CustomKey = null;
         }
 
         private void RemoveEffect(bool keepFxIfSame = false)
@@ -690,8 +700,8 @@ namespace CallOfTheWild.Wrath.Prototype
             var desiredSpec = keepFxIfSame ? SphereEnhancement.GetEffectFx(Data.EffectId) : null;
             var desiredFxId = desiredSpec?.BuffFx?.AssetId;
             var desiredCustomKey = desiredSpec?.CustomVfxKey;
-            bool sameNative = !string.IsNullOrEmpty(desiredFxId) && m_BuffFxAssetId == desiredFxId;
-            bool sameCustom = !string.IsNullOrEmpty(desiredCustomKey) && m_CustomBuffFxKey == desiredCustomKey;
+            bool sameNative = !string.IsNullOrEmpty(desiredFxId) && Data.FxAsset == desiredFxId;
+            bool sameCustom = !string.IsNullOrEmpty(desiredCustomKey) && Data.CustomKey == desiredCustomKey;
             if (!keepFxIfSame || (!sameNative && !sameCustom))
                 DestroyBuffFx();
 
@@ -704,16 +714,8 @@ namespace CallOfTheWild.Wrath.Prototype
                 Data.AppliedEnchantments.Clear();
             }
 
-            if (Data.AppliedEnchantment != null)
-            {
-                try
-                {
-                    Data.AppliedEnchantment.Owner?.RemoveEnchantment(Data.AppliedEnchantment);
-                }
-                catch { }
-                Data.AppliedEnchantment = null;
-                Data.EnchantedItem = null;
-            }
+            Data.AppliedEnchantment = null;
+            Data.EnchantedItem = null;
 
             Owner.Stats?.Speed?.RemoveModifiersFrom(Runtime);
             Owner.Stats?.AC?.RemoveModifiersFrom(Runtime);
@@ -746,14 +748,13 @@ namespace CallOfTheWild.Wrath.Prototype
                 Data.AppliedVigorValue = 0;
             }
 
+            if (!Data.CountersApplied) return;
+            Data.CountersApplied = false;
             var part = Owner?.Get<UnitPartSphereMovementAlter>();
-            if (part != null && Data.EffectId == SphereEnhancement.OptMoveSlow && part.SlowCount > 0)
+            if (part != null && part.SlowSources.Remove(Runtime))
             {
-                part.SlowCount--;
-                if (part.SlowCount <= 0)
+                if (part.SlowCount == 0)
                 {
-                    part.SlowCount = 0;
-                    part.SlowCasterMsd = 0;
                     part.LastCheckedTurnRound = -1;
                     part.FiveFootStepProvoked = false;
                 }
@@ -778,7 +779,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 if (vaPart != null)
                 {
                     if (Data.NaturalWeapon && vaPart.NaturalWeaponCount > 0) vaPart.NaturalWeaponCount--;
-                    else if (!Data.NaturalWeapon && vaPart.PrimaryWeaponCount > 0) vaPart.PrimaryWeaponCount--;
+                    if (vaPart.PrimaryWeaponCount > 0) vaPart.PrimaryWeaponCount--;
                 }
             }
         }
@@ -789,61 +790,29 @@ namespace CallOfTheWild.Wrath.Prototype
             if (Data.AppliedEnchantments == null)
                 Data.AppliedEnchantments = new List<ItemEnchantment>();
 
+            var hand = offHand ? Owner.Body.SecondaryHand : Owner.Body.PrimaryHand;
+            var weapon = hand?.MaybeWeapon ?? hand?.MaybeShield?.WeaponComponent;
+            var targets = new HashSet<ItemEntityWeapon>();
+            if (weapon != null) targets.Add(weapon);
             if (Data.NaturalWeapon)
             {
-                var targets = new List<ItemEntity>();
-                // One natural weapon if present
-                ItemEntityWeapon nat = null;
+                void Include(ItemEntityWeapon w)
+                {
+                    if (w?.Blueprint != null && (w.Blueprint.IsNatural || w.Blueprint.IsUnarmed)) targets.Add(w);
+                }
+                Include(Owner.Body.PrimaryHand?.MaybeWeapon);
+                Include(Owner.Body.SecondaryHand?.MaybeWeapon);
                 if (Owner.Body.AdditionalLimbs != null)
-                {
-                    foreach (var limb in Owner.Body.AdditionalLimbs)
-                    {
-                        var lw = limb?.MaybeWeapon;
-                        if (lw?.Blueprint != null && lw.Blueprint.IsNatural && !lw.Blueprint.IsUnarmed)
-                        {
-                            nat = lw;
-                            break;
-                        }
-                    }
-                }
-                if (nat == null)
-                {
-                    var pw = Owner.Body.PrimaryHand?.MaybeWeapon;
-                    if (pw?.Blueprint != null && pw.Blueprint.IsNatural && !pw.Blueprint.IsUnarmed)
-                        nat = pw;
-                }
-                if (nat != null)
-                    targets.Add(nat);
-
-                // Unarmed strike
-                var unarmed = Owner.Body.EmptyHandWeapon;
-                if (unarmed != null && !targets.Contains(unarmed))
-                    targets.Add(unarmed);
-
-                foreach (var t in targets)
-                {
-                    var applied = t.AddEnchantment(bpEnch, Context, null);
-                    if (applied != null)
-                        Data.AppliedEnchantments.Add(applied);
-                }
-                if (Data.AppliedEnchantments.Count > 0)
-                {
-                    Data.EnchantedItem = targets[0];
-                    Data.AppliedEnchantment = Data.AppliedEnchantments[0];
-                }
-                return;
+                    foreach (var limb in Owner.Body.AdditionalLimbs) Include(limb?.MaybeWeapon);
+                if (Owner.Body.EmptyHandWeapon != null) targets.Add(Owner.Body.EmptyHandWeapon);
             }
-
-            var hand = offHand ? Owner.Body.SecondaryHand : Owner.Body.PrimaryHand;
-            ItemEntity weapon = hand?.MaybeWeapon;
-            if (weapon == null && hand?.MaybeShield?.WeaponComponent != null)
-                weapon = hand.MaybeShield.WeaponComponent;
-            if (weapon == null) return;
-
-            Data.EnchantedItem = weapon;
-            Data.AppliedEnchantment = weapon.AddEnchantment(bpEnch, Context, null);
-            if (Data.AppliedEnchantment != null)
-                Data.AppliedEnchantments.Add(Data.AppliedEnchantment);
+            foreach (var item in targets)
+            {
+                var applied = item.AddEnchantment(bpEnch, Context, null);
+                if (applied != null) Data.AppliedEnchantments.Add(applied);
+            }
+            Data.AppliedEnchantment = Data.AppliedEnchantments.FirstOrDefault();
+            Data.EnchantedItem = Data.AppliedEnchantment?.Owner;
         }
 
         private void ApplyEquipmentEnchant()
@@ -859,7 +828,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 return;
             }
 
-            if (Data.NaturalArmor)
+            if (Data.EffectId == SphereEnhancement.OptNaturalDefense || Data.NaturalArmor)
             {
                 Owner.Stats.AC?.AddModifierUnique(Data.EquipBonus, Runtime, ModifierDescriptor.NaturalArmorEnhancement);
                 return;
@@ -979,24 +948,25 @@ namespace CallOfTheWild.Wrath.Prototype
             bool isNativeMassSlot = srcComp != null && srcComp.SlotShapeId == "EnhanceMass";
             var targets = (isNativeMassSlot || isAdmixtureForcedSingle)
                 ? new List<UnitEntityData> { primaryTarget }
-                : GatherTargets(caster, primaryTarget, recipe.HasFlag("Mass"), recipe.HasFlag("MassEnemies"), context);
+                : GatherTargets(caster, primaryTarget, recipe.HasFlag("Mass"), SphereRuntime.Side(recipe, true), context);
             foreach (var target in targets)
             {
                 if (target?.Descriptor == null || target.Descriptor.State.IsDead) continue;
 
                 if (target.IsEnemy(caster))
                 {
-                    var sr = context.TriggerRule(new RuleSpellResistanceCheck(context, target));
-                    if (sr.IsSpellResisted) continue;
+                    // The game has already checked the target it delivered this effect to.
+                    if ((isAdmixtureForcedSingle || (!isNativeMassSlot && target != primaryTarget)) &&
+                        context.TriggerRule(new RuleSpellResistanceCheck(context, target)).IsSpellResisted) continue;
 
                     var save = context.TriggerRule(new RuleSavingThrow(target, SavingThrowType.Will, dc));
-                    if (context.HasMetamagic(Metamagic.Persistent) && !save.Success)
+                    if (context.HasMetamagic(Metamagic.Persistent) && save.Success)
                         save = context.TriggerRule(new RuleSavingThrow(target, SavingThrowType.Will, dc) { PersistentSpell = true });
                     if (save.Success) continue;
                 }
 
-                bool natWeapon = recipe.HasFlag("NaturalWeapon");
-                bool natArmor = recipe.HasFlag("NaturalArmor");
+                bool natWeapon = SphereEnhancement.NaturalEnhancementTalent != null && caster.Descriptor.HasFact(SphereEnhancement.NaturalEnhancementTalent);
+                bool natArmor = false;
                 bool raggedSp = recipe.HasFlag("RaggedEdgesSP");
                 bool normAtk = recipe.HasFlag("NormExtraAttack");
                 bool normSave = recipe.HasFlag("NormExtraSave");
@@ -1074,7 +1044,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 SphereConcentrationManager.RegisterBuff(caster, buff);
         }
 
-        private static List<UnitEntityData> GatherTargets(UnitEntityData caster, UnitEntityData primaryTarget, bool isMass, bool targetEnemies, MechanicsContext context)
+        private static List<UnitEntityData> GatherTargets(UnitEntityData caster, UnitEntityData primaryTarget, bool isMass, string side, MechanicsContext context)
         {
             if (!isMass)
                 return new List<UnitEntityData> { primaryTarget };
@@ -1085,7 +1055,7 @@ namespace CallOfTheWild.Wrath.Prototype
             float casterCorpulence = caster.View != null ? caster.View.Corpulence : 0f;
             float maxDist = radiusFeet.Meters + casterCorpulence;
 
-            if (!targetEnemies)
+            if (side != "Enemy")
                 result.Add(caster);
 
             var units = Game.Instance?.State?.Units;
@@ -1094,14 +1064,8 @@ namespace CallOfTheWild.Wrath.Prototype
             foreach (var u in units)
             {
                 if (u == null || u == caster || u.Descriptor?.State?.IsDead != false) continue;
-                if (targetEnemies)
-                {
-                    if (!u.IsEnemy(caster)) continue;
-                }
-                else
-                {
-                    if (!u.IsAlly(caster)) continue;
-                }
+                if (side == "Enemy" && !u.IsEnemy(caster)) continue;
+                if (side != "Enemy" && side != "Both" && !u.IsAlly(caster)) continue;
 
                 float targetCorpulence = u.View != null ? u.View.Corpulence : 0f;
                 if (caster.DistanceTo(u) <= maxDist + targetCorpulence)
@@ -1196,30 +1160,11 @@ namespace CallOfTheWild.Wrath.Prototype
             if (SphereEnhancement.MassTalent != null && unit != null && unit.HasFact(SphereEnhancement.MassTalent))
             {
                 list.Add(new WorkbenchOptionItem("Mass", "群体附魔 (+1 SP)",
-                    "额外消耗 1 点魔力点，令结附变成以自身为中心的范围效果（范围为结附的施法距离，受法术及远等距离修正影响），默认仅对盟友（含自身）生效", 1));
-
-                if (recipe != null && recipe.HasFlag("Mass"))
-                {
-                    list.Add(new WorkbenchOptionItem("MassEnemies", "群体附魔目标：仅限敌人 (+0 SP)",
-                        "开启后仅对范围内所有敌方目标生效；关闭时仅对范围内所有盟友（含自身）生效", 0));
-                }
+                    "额外消耗 1 点魔力，以自身为中心，半径等于结附施法距离。", 1));
             }
 
             string e1 = recipe?.GetSelection("Effect1", "") ?? "";
             string e2 = recipe?.GetSelection("Effect2", "") ?? "";
-            bool hasNatural = SphereEnhancement.NaturalEnhancementTalent != null && unit != null && unit.HasFact(SphereEnhancement.NaturalEnhancementTalent);
-            bool hasWeapon = SphereEnhancement.IsWeaponEffect(e1) || (!string.IsNullOrEmpty(e2) && SphereEnhancement.IsWeaponEffect(e2));
-            bool hasArmor = SphereEnhancement.IsArmorEffect(e1) || (!string.IsNullOrEmpty(e2) && SphereEnhancement.IsArmorEffect(e2));
-            if (hasNatural && hasWeapon)
-            {
-                list.Add(new WorkbenchOptionItem("NaturalWeapon", "肉体附魔：天然武器与徒手 (+0 SP)",
-                    "开启后将武器类结附改为作用于目标的一种天然武器及其徒手攻击", 0));
-            }
-            if (hasNatural && hasArmor)
-            {
-                list.Add(new WorkbenchOptionItem("NaturalArmor", "肉体附魔：天生护甲 (+0 SP)",
-                    "开启后将盔甲/盾牌强化改为给予目标等效的天生护甲增强加值（无天生护甲视为 +0）", 0));
-            }
 
             if (e1 == SphereEnhancement.OptRaggedEdges || e2 == SphereEnhancement.OptRaggedEdges)
             {

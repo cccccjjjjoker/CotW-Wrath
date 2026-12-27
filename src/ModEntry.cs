@@ -105,10 +105,12 @@ namespace CallOfTheWild.Wrath.Prototype
                     }
                 }
                 if (!state.InitialDispatchCompleted) {
+                    var initialTimer = System.Diagnostics.Stopwatch.StartNew();
                     BlueprintRegistration.RegisterInitial(cache, state, ReportModule);
                     state.Run(MediumIntegration.ModuleName, () => MediumIntegration.Register(cache), ReportModule);
                     state.Run(WayOfTheShieldIntegration.ModuleName, () => WayOfTheShieldIntegration.Register(cache), ReportModule);
                     state.InitialDispatchCompleted = true;
+                    LogSpellDiagnostic("CotW startup | initial dispatch ms=" + initialTimer.ElapsedMilliseconds + " pending=" + state.PendingCount);
                 } else if (state.PendingCount != 0) BlueprintRegistration.RetryInitial(state, ReportModule);
                 registrationCompleted = true;
                 // The wall preview owns a persistent GameObject rather than any

@@ -93,8 +93,32 @@ namespace CallOfTheWild.Wrath.Prototype
         private static readonly int[] BonusFeatLevels = { 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20 };
 
         internal static bool HasBloodlineSpec(UnitDescriptor unit)
-            => unit != null && BloodlineSpecProg != null && unit.HasFact(BloodlineSpecProg);
+            => unit != null && Class != null && unit.Progression.GetClassLevel(Class) > 0 &&
+               ((BloodlineSpecProg != null && unit.HasFact(BloodlineSpecProg)) ||
+                (BloodlineSpecSelection != null && BloodlineSpecSelection.AllFeatures.Any(x => x != null && unit.HasFact(x))));
 
+        internal static readonly Dictionary<BlueprintGuid, BlueprintFeature> LiveSources = new Dictionary<BlueprintGuid, BlueprintFeature>();
+
+        internal static void SetCastingStat(UnitDescriptor unit, UnitPartSpheres part, StatType stat)
+        {
+            if (part.CastingAbility == stat || part.TraditionLocked) return;
+            var old = new Dictionary<BlueprintAbilityResource, int>();
+            if (unit.Resources != null && HasBloodlineSpec(unit))
+                foreach (var resource in unit.Resources)
+                    if (resource is BlueprintAbilityResource r && BloodlinePowerResources.Contains(r.AssetGuid))
+                        old[r] = r.GetMaxAmount(unit);
+            part.CastingAbility = stat;
+            // Preserve already spent uses, including when switching back and forth.
+            foreach (var pair in old)
+            {
+                int amount = unit.Resources.GetResourceAmount(pair.Key);
+                int delta = pair.Key.GetMaxAmount(unit) - pair.Value;
+                if (delta > 0 && amount > 0) unit.Resources.Restore(pair.Key, delta);
+                if (delta < 0) unit.Resources.Spend(pair.Key, Math.Min(amount, -delta));
+            }
+        }
+
+        internal static readonly HashSet<BlueprintGuid> BoundBloodlinePowers = new HashSet<BlueprintGuid>();
         internal static void CollectBloodlinePowerAssets(IEnumerable<BlueprintFeatureBase> roots)
         {
             if (roots == null) return;
@@ -146,6 +170,15 @@ namespace CallOfTheWild.Wrath.Prototype
                 foreach (var c in bso.ComponentsArray)
                 {
                     if (c == null) continue;
+                    if (c is BindAbilitiesToClass binding && binding.CharacterClass?.AssetGuid == IncanterBloodlineContextRankPatch.SorcererGuid)
+                        foreach (var power in binding.Abilites)
+                            if (power != null)
+                            {
+                                BoundBloodlinePowers.Add(power.AssetGuid);
+                                Enqueue(power);
+                            }
+                    if (c is ReplaceCasterLevelOfAbility replace && replace.Spell != null)
+                        Enqueue(replace.Spell);
                     if (c is AddFacts af)
                     {
                         foreach (var fact in af.Facts)
@@ -341,6 +374,7 @@ namespace CallOfTheWild.Wrath.Prototype
             {
                 Ranks = 1,
                 Obligatory = true,
+                Group = FeatureGroup.OracleMystery,
                 IsClassFeature = true
             }, T("SpecSelection1"), "咒术专精（主）",
                 "在 1 级时选择是否投入奖励专长兑换咒术专精（至多共 5 点）。选择后将按消耗点数抵扣对应等级的奖励专长。");
@@ -353,6 +387,7 @@ namespace CallOfTheWild.Wrath.Prototype
             {
                 Ranks = 1,
                 Obligatory = true,
+                Group = FeatureGroup.OracleMystery,
                 IsClassFeature = true
             }, T("SpecSelection2"), "咒术专精（副）",
                 "若主专精消耗不超过 4 点，可额外选择第二项咒术专精（总消耗不超过 5 点）。");
@@ -507,7 +542,7 @@ namespace CallOfTheWild.Wrath.Prototype
             const string desc =
                 "消耗专精点：2\n" +
                 "咒术使获得其选择的一个术士血统的血统力量（不获得血统法术、血统专长或血统奥秘）。\n" +
-                "以自身咒术使等级作为术士等级（若同时拥有术士血统则叠加）；若施法主属性调整值高于魅力，则以施法主属性代替魅力决定血统力量。";
+                "咒术使等级与术士等级叠加，以魔道源流的施法主属性代替魅力决定血统力量。";
 
             var sourceSelection = f.Native<BlueprintFeatureSelection>(SorcererBloodlineSelectionId);
             var adaptedBloodlines = new List<BlueprintFeatureReference>();
@@ -768,7 +803,7 @@ namespace CallOfTheWild.Wrath.Prototype
             {
                 var token = T("Mystery_" + m.AssetGuid.ToString());
                 var cloned = f.Clone(m, token, m.Name ?? "先知秘示域", desc);
-                // Preserve donor LocalizedString so external/QL localization stays live instead of freezing early text
+                LiveSources[cloned.AssetGuid] = m;
                 var nativeMysteryName = Get(m, "m_DisplayName");
                 if (nativeMysteryName != null) Set(cloned, "m_DisplayName", nativeMysteryName);
                 var nativeMysteryDesc = Get(m, "m_Description");
@@ -794,9 +829,9 @@ namespace CallOfTheWild.Wrath.Prototype
             // Clone revelation selection and allow Incanter class on revelations
             RevelationSpecSelection = f.Clone(revelationSource, T("SpecRevelationSelection"), "咒术专精：先知启示", desc);
             RevelationSpecSelection.Ranks = 6;
-            RevelationSpecSelection.Obligatory = false;
+            RevelationSpecSelection.Obligatory = true;
             RevelationSpecSelection.IsClassFeature = true;
-            RevelationSpecSelection.Group = FeatureGroup.None;
+            RevelationSpecSelection.Group = FeatureGroup.OracleRevelation;
             RevelationSpecSelection.Groups = Array.Empty<FeatureGroup>();
             RevelationSpecSelection.ComponentsArray = Array.Empty<BlueprintComponent>();
 
@@ -806,7 +841,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 // Allow Incanter levels & cloned mysteries in ContextRankConfig / PrerequisiteClassLevel / PrerequisiteFeaturesFromList
                 var token = T("Rev_" + rev.AssetGuid.ToString());
                 var cloned = f.Clone(rev, token, rev.Name ?? "先知启示", rev.Description ?? desc);
-                // Preserve donor LocalizedString so external/QL localization stays live instead of freezing early text
+                LiveSources[cloned.AssetGuid] = rev;
                 var nativeRevName = Get(rev, "m_DisplayName");
                 if (nativeRevName != null) Set(cloned, "m_DisplayName", nativeRevName);
                 var nativeRevDesc = Get(rev, "m_Description");
@@ -814,70 +849,41 @@ namespace CallOfTheWild.Wrath.Prototype
                 var updatedComps = new List<BlueprintComponent>();
                 foreach (var c in cloned.ComponentsArray ?? Array.Empty<BlueprintComponent>())
                 {
-                    if (c is PrerequisiteClassLevel pcl)
+                    if (c is PrerequisiteClassLevel pcl && pcl.CharacterClass == oracle)
                     {
-                        var copy = (PrerequisiteClassLevel)CopyData(pcl);
-                        if (pcl.CharacterClass == oracle)
+                        updatedComps.Add(new IncanterOracleLevel
                         {
-                            copy.Group = Prerequisite.GroupType.Any;
-                            updatedComps.Add(copy);
-                            var incPcl = new PrerequisiteClassLevel
-                            {
-                                name = "IncanterRevLevel_" + pcl.Level,
-                                Level = pcl.Level,
-                                Group = Prerequisite.GroupType.Any
-                            };
-                            Set(incPcl, "m_CharacterClass", Ref<BlueprintCharacterClassReference>(Class));
-                            updatedComps.Add(incPcl);
-                        }
-                        else
-                        {
-                            updatedComps.Add(copy);
-                        }
+                            name = pcl.name, Oracle = oracle, Minimum = pcl.Level, Invert = pcl.Not,
+                            Group = pcl.Group, CheckInProgression = pcl.CheckInProgression, HideInUI = pcl.HideInUI
+                        });
                         continue;
                     }
-                    if (c is PrerequisiteFeature pf)
+                    if (c is PrerequisiteFeature || c is PrerequisiteFeaturesFromList)
                     {
-                        var pfRef = Get(pf, "m_Feature") as BlueprintFeatureReference;
-                        if (pfRef != null && mysteryMap.TryGetValue(pfRef.Guid, out var mappedMystery))
+                        var prereq = (Prerequisite)c;
+                        var refs = c is PrerequisiteFeature
+                            ? new[] { Get(c, "m_Feature") as BlueprintFeatureReference }
+                            : (Get(c, "m_Features") as BlueprintFeatureReference[] ?? Array.Empty<BlueprintFeatureReference>());
+                        var source = refs.Where(r => r != null).Select(r => r.Get()).Where(b => b != null).Distinct().ToArray();
+                        if (source.Any(x => mysteryMap.ContainsKey(x.AssetGuid)))
                         {
-                            // Allow both original Oracle mystery and Incanter's cloned mystery
-                            var listPrereq = new PrerequisiteFeaturesFromList
+                            updatedComps.Add(new IncanterMysteryRequirement
                             {
-                                name = (pf.name ?? "IncanterRevMystery") + "_List",
-                                Amount = 1,
-                                Group = pf.Group,
-                                CheckInProgression = pf.CheckInProgression,
-                                HideInUI = pf.HideInUI
-                            };
-                            Set(listPrereq, "m_Features", new[] { (BlueprintFeatureReference)CopyData(pfRef), Ref<BlueprintFeatureReference>(mappedMystery) });
-                            updatedComps.Add(listPrereq);
+                                name = prereq.name, Group = prereq.Group, HideInUI = prereq.HideInUI,
+                                CheckInProgression = prereq.CheckInProgression,
+                                Original = source,
+                                Adapted = source.Select(x => mysteryMap.TryGetValue(x.AssetGuid, out var alt) ? alt : null).ToArray(),
+                                Amount = c is PrerequisiteFeaturesFromList list ? Math.Max(1, list.Amount) : 1,
+                                Invert = c is PrerequisiteFeaturesFromList && (bool)Get(c, "m_RestrictIfNot")
+                            });
+                            continue;
                         }
-                        else
-                        {
-                            updatedComps.Add((PrerequisiteFeature)CopyData(pf));
-                        }
-                        continue;
-                    }
-                    if (c is PrerequisiteFeaturesFromList pfl)
-                    {
-                        var copy = (PrerequisiteFeaturesFromList)CopyData(pfl);
-                        var featRefs = (BlueprintFeatureReference[])Get(copy, "m_Features") ?? Array.Empty<BlueprintFeatureReference>();
-                        var expanded = new List<BlueprintFeatureReference>(featRefs);
-                        foreach (var r in featRefs)
-                        {
-                            if (r != null && mysteryMap.TryGetValue(r.Guid, out var mappedMystery))
-                                expanded.Add(Ref<BlueprintFeatureReference>(mappedMystery));
-                        }
-                        Set(copy, "m_Features", expanded.Where(x => x != null).GroupBy(x => x.Guid).Select(g => g.First()).ToArray());
-                        updatedComps.Add(copy);
-                        continue;
                     }
                     if (c is ContextRankConfig crc)
                     {
                         var copy = (ContextRankConfig)CopyData(crc);
                         var classes = (BlueprintCharacterClassReference[])Get(copy, "m_Class") ?? Array.Empty<BlueprintCharacterClassReference>();
-                        if (!classes.Any(r => r?.Guid == Class.AssetGuid))
+                        if (classes.Any(r => r?.Guid == oracle.AssetGuid) && !classes.Any(r => r?.Guid == Class.AssetGuid))
                             Set(copy, "m_Class", classes.Concat(new[] { Ref<BlueprintCharacterClassReference>(Class) }).ToArray());
                         updatedComps.Add(copy);
                         continue;
@@ -1063,6 +1069,77 @@ namespace CallOfTheWild.Wrath.Prototype
         }
     }
 
+    [TypeId("0b9666a5b6744917afac884a55040991")]
+    public sealed class IncanterMysteryRequirement : Prerequisite
+    {
+        internal BlueprintFeature[] Original;
+        internal BlueprintFeature[] Adapted;
+        internal int Amount;
+        internal bool Invert;
+        protected override bool CheckInternal(FeatureSelectionState selectionState, UnitDescriptor unit, LevelUpState state)
+        {
+            if (unit == null) return false;
+            bool Has(BlueprintFeature f) => f != null && (unit.HasFact(f) ||
+                (state?.Selections?.Any(s => s?.SelectedItem?.Feature == f &&
+                 (s.Selection == Incanter.MysterySpecSelection || s.Selection?.GetGroup() == FeatureGroup.OracleMystery)) ?? false));
+            int count = 0;
+            for (int i = 0; i < Original.Length; ++i)
+                if (Has(Original[i]) || Has(Adapted[i])) ++count;
+            return (count >= Amount) != Invert;
+        }
+        protected override string GetUITextInternal(UnitDescriptor unit) =>
+            (Invert ? "排除秘示域：" : "所需秘示域：") + string.Join("、", Original.Select(x => x.Name).Distinct());
+    }
+
+    [TypeId("55e6d2da4c764349ace874b4034c01af")]
+    public sealed class IncanterOracleLevel : Prerequisite
+    {
+        internal BlueprintCharacterClass Oracle;
+        internal int Minimum;
+        internal bool Invert;
+        protected override bool CheckInternal(FeatureSelectionState selectionState, UnitDescriptor unit, LevelUpState state)
+            => unit != null && ((unit.Progression.GetClassLevel(Oracle) + unit.Progression.GetClassLevel(Incanter.Class) >= Minimum) != Invert);
+        protected override string GetUITextInternal(UnitDescriptor unit)
+            => "先知与咒术使合计等级" + (Invert ? "低于 " : "至少 ") + Minimum;
+    }
+
+    // Third-party packs can replace the donor's LocalizedString after blueprint registration.
+    [HarmonyPatch(typeof(BlueprintUnitFact), nameof(BlueprintUnitFact.Name), MethodType.Getter)]
+    internal static class IncanterLiveName
+    {
+        static void Postfix(BlueprintUnitFact __instance, ref string __result)
+        {
+            if (Incanter.LiveSources.TryGetValue(__instance.AssetGuid, out var source) && source != __instance)
+                __result = source.Name;
+        }
+    }
+
+    [HarmonyPatch(typeof(BlueprintFeature), nameof(BlueprintFeature.Description), MethodType.Getter)]
+    internal static class IncanterLiveDescription
+    {
+        static void Postfix(BlueprintFeature __instance, ref string __result)
+        {
+            if (Incanter.LiveSources.TryGetValue(__instance.AssetGuid, out var source) && source != __instance)
+                __result = source.Description;
+        }
+    }
+
+    [HarmonyPatch(typeof(AddFeatureOnClassLevel), "IsFeatureShouldBeApplied")]
+    internal static class IncanterBloodlineThreshold
+    {
+        static readonly System.Reflection.PropertyInfo OwnerProp = AccessTools.Property(typeof(AddFeatureOnClassLevel), "Owner");
+        static void Postfix(AddFeatureOnClassLevel __instance, ref bool __result)
+        {
+            if (__instance.Class?.AssetGuid != IncanterBloodlineContextRankPatch.SorcererGuid ||
+                __instance.OwnerBlueprint == null || !Incanter.BloodlinePowerBlueprints.Contains(__instance.OwnerBlueprint.AssetGuid)
+                || __instance.AdditionalClasses.Contains(Incanter.Class)) return;
+            var unit = (OwnerProp?.GetValue(__instance) as UnitEntityData)?.Descriptor;
+            if (!Incanter.HasBloodlineSpec(unit)) return;
+            var level = ReplaceCasterLevelOfAbility.CalculateClassLevel(__instance.Class, __instance.AdditionalClasses.ToArray(),
+                unit, __instance.Archetypes.ToArray()) + unit.Progression.GetClassLevel(Incanter.Class);
+            __result = (level >= __instance.Level) != __instance.BeforeThisLevel;
+        }
+    }
     [TypeId("b7a1c0034d9a4c1b8e21a00100000001")]
     public sealed class PrerequisiteIncanterSpecBudget : Prerequisite
     {
@@ -1194,18 +1271,50 @@ namespace CallOfTheWild.Wrath.Prototype
 
             var maxAmt = MaxAmountField.GetValue(__instance);
             if (maxAmt == null) return;
-            if (!(bool)IncreasedByStatField.GetValue(maxAmt)) return;
-            if ((StatType)ResourceBonusStatField.GetValue(maxAmt) != StatType.Charisma) return;
+            int extra = unit.Progression.GetClassLevel(Incanter.Class);
+            int delta = 0;
+            if ((bool)IncreasedByStatField.GetValue(maxAmt) && (StatType)ResourceBonusStatField.GetValue(maxAmt) == StatType.Charisma)
+            {
+                var cha = unit.Stats?.GetStat(StatType.Charisma) as ModifiableValueAttributeStat;
+                var cam = unit.Stats?.GetStat(SpheresRules.GetCastingAbility(unit)) as ModifiableValueAttributeStat;
+                if (cha != null && cam != null) delta += cam.BonusWithoutTemp - cha.BonusWithoutTemp;
+            }
+            BlueprintCharacterClassReference[] Classes(string key) => Get(maxAmt, key) as BlueprintCharacterClassReference[] ?? Array.Empty<BlueprintCharacterClassReference>();
+            bool NeedsExtra(BlueprintCharacterClassReference[] list) => list.Any(r => r?.Guid == IncanterBloodlineContextRankPatch.SorcererGuid)
+                && !list.Any(r => r?.Guid == Incanter.Class.AssetGuid);
+            if ((bool)Get(maxAmt, "IncreasedByLevel") && NeedsExtra(Classes("m_Class")))
+                delta += extra * (int)Get(maxAmt, "LevelIncrease");
+            var div = Classes("m_ClassDiv");
+            if ((bool)Get(maxAmt, "IncreasedByLevelStartPlusDivStep") && NeedsExtra(div))
+            {
+                int oldLevel = div.Where(x => x?.Get() != null).Sum(x => unit.Progression.GetClassLevel(x.Get()));
+                int ByStep(int level)
+                {
+                    level += (int)((unit.Progression.CharacterLevel - level) * (float)Get(maxAmt, "OtherClassesModifier"));
+                    int start = (int)Get(maxAmt, "StartingLevel"), step = (int)Get(maxAmt, "LevelStep");
+                    if (step <= 0 || level < start) return 0;
+                    return Math.Max((int)Get(maxAmt, "MinClassLevelIncrease"), (int)Get(maxAmt, "StartingIncrease") +
+                        (int)Get(maxAmt, "PerStepIncrease") * (level - start) / step);
+                }
+                delta += ByStep(oldLevel + extra) - ByStep(oldLevel);
+            }
+            if (delta == 0) return;
+            int up = (bool)Get(__instance, "m_UseMax") ? (int)Get(__instance, "m_Max") : int.MaxValue;
+            __result = Math.Max((int)Get(__instance, "m_Min"), Math.Min(up, __result + delta));
+        }
+    }
 
-            var camStat = SpheresRules.GetCastingAbility(unit);
-            if (camStat == StatType.Charisma) return;
-            var cha = unit.Stats?.GetStat(StatType.Charisma) as ModifiableValueAttributeStat;
-            var cam = unit.Stats?.GetStat(camStat) as ModifiableValueAttributeStat;
-            if (cha == null || cam == null) return;
-
-            int diff = cam.BonusWithoutTemp - cha.BonusWithoutTemp;
-            if (diff > 0)
-                __result += diff;
+    // Native binds derive spell level, caster level and penetration from the same raw level.
+    // Add levels before the native Odd/LevelStep division, never again after division.
+    [HarmonyPatch(typeof(BindAbilitiesToClass), "GetLevel")]
+    internal static class IncanterBloodlineBinding
+    {
+        static void Postfix(BindAbilitiesToClass __instance, UnitDescriptor unit, ref int __result)
+        {
+            if (__instance.CharacterClass?.AssetGuid == IncanterBloodlineContextRankPatch.SorcererGuid
+                && __instance.OwnerBlueprint != null && Incanter.BloodlinePowerBlueprints.Contains(__instance.OwnerBlueprint.AssetGuid)
+                && Incanter.HasBloodlineSpec(unit) && !__instance.AdditionalClasses.Contains(Incanter.Class))
+                __result += unit.Progression.GetClassLevel(Incanter.Class);
         }
     }
 
@@ -1215,28 +1324,35 @@ namespace CallOfTheWild.Wrath.Prototype
         private static void Prefix(RuleCalculateAbilityParams __instance)
         {
             var unit = __instance?.Initiator?.Descriptor;
-            if (unit == null || !Incanter.HasBloodlineSpec(unit)) return;
-
-            var spell = __instance.Spell;
-            if (spell == null || !Incanter.BloodlinePowerAbilities.Contains(spell.AssetGuid)) return;
-
-            if (__instance.ReplaceStat.HasValue && __instance.ReplaceStat.Value != StatType.Charisma) return;
-
-            var camStat = SpheresRules.GetCastingAbility(unit);
-            if (camStat == StatType.Charisma) return;
-            var cha = unit.Stats?.GetStat(StatType.Charisma) as ModifiableValueAttributeStat;
-            var cam = unit.Stats?.GetStat(camStat) as ModifiableValueAttributeStat;
-            if (cha == null || cam == null) return;
-
-            if (cam.Bonus > cha.Bonus)
-                __instance.ReplaceStat = camStat;
+            if (__instance?.Blueprint == null || !Incanter.BloodlinePowerBlueprints.Contains(__instance.Blueprint.AssetGuid)
+                || !Incanter.HasBloodlineSpec(unit)) return;
+            if (!__instance.ReplaceStat.HasValue || __instance.ReplaceStat == StatType.Charisma)
+                __instance.ReplaceStat = SpheresRules.GetCastingAbility(unit);
+            if (Incanter.BoundBloodlinePowers.Contains(__instance.Blueprint.AssetGuid)) return;
+            int extra = unit.Progression.GetClassLevel(Incanter.Class);
+            var calc = __instance.Blueprint.GetComponent<ContextCalculateAbilityParamsBasedOnClass>();
+            if (__instance.ReplaceCasterLevel.HasValue)
+            {
+                int old = __instance.ReplaceCasterLevel.Value;
+                if (calc?.CharacterClass != Incanter.Class)
+                {
+                    __instance.ReplaceCasterLevel = old + extra;
+                    if (__instance.ReplaceSpellLevel == old / 2)
+                        __instance.ReplaceSpellLevel = (old + extra) / 2;
+                }
+            }
+            else
+            {
+                var sorcerer = Kingmaker.Blueprints.ResourcesLibrary.TryGetBlueprint<BlueprintCharacterClass>(IncanterBloodlineContextRankPatch.SorcererGuid);
+                __instance.ReplaceCasterLevel = extra + (sorcerer != null ? unit.Progression.GetClassLevel(sorcerer) : 0);
+            }
         }
     }
 
     [HarmonyPatch(typeof(ContextRankConfig), "GetBaseValue")]
     internal static class IncanterBloodlineContextRankPatch
     {
-        private static readonly BlueprintGuid SorcererGuid = BlueprintGuid.Parse("b3a505fb61437dc4097f43c3f8f9a4cf");
+        internal static readonly BlueprintGuid SorcererGuid = BlueprintGuid.Parse("b3a505fb61437dc4097f43c3f8f9a4cf");
         private static readonly System.Reflection.FieldInfo BaseValueTypeField = AccessTools.Field(typeof(ContextRankConfig), "m_BaseValueType");
         private static readonly System.Reflection.FieldInfo StatField = AccessTools.Field(typeof(ContextRankConfig), "m_Stat");
         private static readonly System.Reflection.FieldInfo SpecificModifierField = AccessTools.Field(typeof(ContextRankConfig), "m_SpecificModifier");
@@ -1268,10 +1384,10 @@ namespace CallOfTheWild.Wrath.Prototype
                 int camVal = modDesc != ModifierDescriptor.None
                     ? cam.GetDescriptorBonus(modDesc)
                     : ((cam as ModifiableValueAttributeStat)?.Bonus ?? 0);
-                if (camVal > __result)
-                    __result = camVal;
+                __result = camVal;
             }
-            else if (baseType == ContextRankBaseValueType.ClassLevel)
+            else if (baseType == ContextRankBaseValueType.ClassLevel ||
+                     baseType == ContextRankBaseValueType.SummClassLevelWithArchetype)
             {
                 if (ClassField == null) return;
                 bool except = ExceptClassesField != null && (bool)ExceptClassesField.GetValue(__instance);

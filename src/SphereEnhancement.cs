@@ -138,6 +138,7 @@ namespace CallOfTheWild.Wrath.Prototype
         internal const string OptEquipOff = "EquipOffHand";
         internal const string OptEquipArmor = "EquipArmor";
         internal const string OptEquipShield = "EquipShield";
+        internal const string OptNaturalDefense = "EquipNaturalDefense";
         internal const string OptMoveFast = "MoveFast";
         internal const string OptMoveSlow = "MoveSlow";
         internal const string OptMentalInt = "MentalInt";
@@ -194,6 +195,7 @@ namespace CallOfTheWild.Wrath.Prototype
         internal static readonly string[] AllEffectIds =
         {
             OptEquipMain, OptEquipOff, OptEquipArmor, OptEquipShield,
+            OptNaturalDefense,
             OptMoveFast, OptMoveSlow,
             OptMentalInt, OptMentalWis, OptMentalCha,
             OptPhysStr, OptPhysDex, OptPhysCon,
@@ -470,7 +472,7 @@ namespace CallOfTheWild.Wrath.Prototype
             Set(reqBase, "m_Feature", Ref<BlueprintFeatureReference>(BaseFeature));
 
             MassTalent = MakeTalent(f, "EnhancementTalentMass", "群体附魔",
-                "施放结附时可额外消耗 1 魔力点，令结附变成以自身为中心的范围效果（范围为结附的施法距离，受法术及远等距离修正影响），可选择仅对盟友（含自身）或仅对敌人内的所有目标生效。",
+                "施放结附时可额外消耗 1 魔力点，令结附变成以自身为中心的范围效果。半径等于结附的施法距离，受法术及远等距离修正影响。可选仅敌人、仅盟友（含自身）或不分敌我。",
                 reqBase);
 
             GreaterTalent = MakeTalent(f, "EnhancementTalentGreater", "高等附魔",
@@ -505,7 +507,7 @@ namespace CallOfTheWild.Wrath.Prototype
             RangedEnhancementTalent.Ranks = 2;
 
             NaturalEnhancementTalent = MakeTalent(f, "EnhancementTalentNatural", "肉体附魔",
-                "你可以使用通常只适用于武器或盔甲的结附来增强生物。适用于武器时，同时作用于该生物的一种天然武器及徒手攻击；适用于盔甲时，给予等效的天生护甲增强加值（无天生护甲视为 +0）。",
+                "武器结附同时强化目标的所有天生武器和徒手打击。强化装备新增「天生防御」，可单独给予天生防御增强加值。",
                 reqBase);
 
             EnergyEnhancementTalent = MakeTalent(f, "EnhancementTalentEnergy", "能量结附（结附）",
@@ -625,6 +627,9 @@ namespace CallOfTheWild.Wrath.Prototype
             VariantEquipShield = MakeEnhanceVariant(f, "EnhanceVariantEquipShield", "结附：强化盾牌",
                 "强化目标盾牌，提供 +1（每 5 CL +1，上限 +5；高等附魔 +1）增强加值。专注维持，不消耗魔力点。",
                 iconArmor, OptEquipShield, null, isCustomSlot: false, slotIndex: -1);
+            var naturalDefense = MakeEnhanceVariant(f, "EnhanceVariantNaturalDefense", "结附：强化天生防御",
+                "使天生防御获得与强化盔甲等量的增强加值，无需穿戴盔甲。",
+                iconArmor, OptNaturalDefense, NaturalEnhancementTalent, isCustomSlot: false, slotIndex: -1);
 
             VariantMoveFast = MakeEnhanceVariant(f, "EnhanceVariantMoveFast", "结附：变速（加速）",
                 "令目标移动速度获得 +10 尺（5 CL 起每 5 CL +10 尺，上限 +50 尺）及灵巧/运动 +2（每 5 CL +2，上限 +10）增强加值。",
@@ -656,6 +661,7 @@ namespace CallOfTheWild.Wrath.Prototype
             var allVariants = new[]
             {
                 VariantEquipMain, VariantEquipOff, VariantEquipArmor, VariantEquipShield,
+                naturalDefense,
                 VariantMoveFast, VariantMoveSlow,
                 VariantMentalInt, VariantMentalWis, VariantMentalCha,
                 VariantPhysStr, VariantPhysDex, VariantPhysCon
@@ -778,7 +784,7 @@ namespace CallOfTheWild.Wrath.Prototype
             Add("EnhancementSphereFeature", "附魔魔域（基础）",
                 "解锁附魔魔域与结附（强化装备）能力。", () => BaseFeature, u => u != null && !HasBase(u));
             Add("EnhancementTalentMass", "群体附魔",
-                "额外消耗 1 SP，令结附变为以自身为中心的范围效果（范围为结附的施法距离，受法术及远等修正影响），可选仅盟友或仅敌人。", () => MassTalent, HasBase);
+                "额外消耗 1 SP，令结附变为以自身为中心的范围效果（范围为结附的施法距离，受法术及远等修正影响），可选仅敌人、仅盟友或不分敌我。", () => MassTalent, HasBase);
             Add("EnhancementTalentGreater", "高等附魔",
                 "强化装备加值 +1（上限 +6），免专注持续时间提升为 10 分钟/CL（配合深度附魔为 1 小时/CL）。", () => GreaterTalent, HasBase);
             Add("EnhancementTalentDual", "双重附魔",
@@ -794,7 +800,7 @@ namespace CallOfTheWild.Wrath.Prototype
             Add("EnhancementTalentRanged", "增距附魔（可学 2 次）",
                 "将结附施法距离提升 1 档（近距→中距→远距），最多可学 2 次。", () => RangedEnhancementTalent, HasBase);
             Add("EnhancementTalentNatural", "肉体附魔",
-                "武器/盔甲类结附可勾选作用于天然武器与徒手攻击，或天生护甲增强加值。", () => NaturalEnhancementTalent, HasBase);
+                "武器结附同时作用于全部天生武器及徒手打击。强化装备新增「天生防御」。", () => NaturalEnhancementTalent, HasBase);
             Add("EnhancementTalentEnergy", "能量结附（结附）",
                 "赋予武器烈酸/炽焰/寒霜/震电附魔，并额外造成 1/2 CL 对应能量伤害。", () => EnergyEnhancementTalent, HasBase);
             Add("EnhancementTalentCripple", "致残（结附）",

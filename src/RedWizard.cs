@@ -765,6 +765,12 @@ namespace CallOfTheWild.Wrath.Prototype
             }
         }
 
+        protected override void OnTurnOn()
+        {
+            // Active facts turn on again after load. AddSchool is idempotent by source.
+            if (Owner != null && School != SpellSchool.None)
+                Owner.Ensure<UnitPartRedWizardOpposition>()?.AddSchool(School, Fact);
+        }
         protected override void OnDeactivate()
         {
             if (Owner == null) return;

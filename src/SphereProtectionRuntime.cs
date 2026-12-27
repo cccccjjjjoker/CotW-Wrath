@@ -401,7 +401,7 @@ namespace CallOfTheWild.Wrath.Prototype
             }
 
             var buff = target.AddBuff(buffBp, context, duration);
-            buff?.GetComponent<SphereAegisBuffComponent>()?.Configure(cl);
+            SphereRuntime.WithComponent<SphereAegisBuffComponent>(buff, comp => comp.Configure(cl));
 
             // Spawn one-shot cast FX on target
             string fxId = SphereProtection.GetAegisFxAssetId(templateKey);

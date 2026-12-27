@@ -14,6 +14,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
@@ -64,22 +65,64 @@ namespace CallOfTheWild.Wrath.Prototype
             "f5007987c484485a92e30821881f908d"  // MysticalMayhem CyphermageSpellbookSelection
         };
 
+        // Short-lived, confined to a single registration traversal. Do not retain
+        // blueprints for later provider callbacks or cache failed lookups.
+        private sealed class RecognitionPass
+        {
+            private readonly Dictionary<BlueprintGuid, SimpleBlueprint> resolved =
+                new Dictionary<BlueprintGuid, SimpleBlueprint>();
+            internal int Requests, Hits, Checked, Pickers, Added;
+            internal long PreloadMs, BooksMs, SnapshotMs, CheckTicks, InjectTicks, SlowTicks;
+            internal BlueprintGuid SlowSelection;
+            internal readonly Stopwatch Clock = Stopwatch.StartNew();
+
+            internal SimpleBlueprint Resolve(BlueprintsCache cache, BlueprintGuid id)
+            {
+                Requests++;
+                if (resolved.TryGetValue(id, out var previous)) { Hits++; return previous; }
+                var result = cache.Load(id);
+                if (result != null && result.AssetGuid == id) resolved[id] = result;
+                return result;
+            }
+
+            internal void Observe(BlueprintGuid id, long start, bool injection)
+            {
+                long delta = Stopwatch.GetTimestamp() - start;
+                if (injection) InjectTicks += delta; else CheckTicks += delta;
+                if (delta > SlowTicks) { SlowSelection = id; SlowTicks = delta; }
+            }
+
+            private static long Ms(long ticks) => ticks * 1000 / Stopwatch.Frequency;
+            internal void Report()
+            {
+                ModEntry.LogSpellDiagnostic($"CotW startup | Spellbook recognition ms={Clock.ElapsedMilliseconds}" +
+                    $" preload={PreloadMs} books={BooksMs} snapshot={SnapshotMs} check={Ms(CheckTicks)} inject={Ms(InjectTicks)}" +
+                    $" selections={Checked} pickers={Pickers} booksFound={CachedBooks.Length} added={Added}" +
+                    $" requests={Requests} reused={Hits} slowest={SlowSelection}/{Ms(SlowTicks)}ms");
+            }
+        }
+
         internal static void Register(BlueprintsCache cache)
         {
             Cache = cache;
-            // The toggle is read once per session: injected variants live in the
-            // blueprint graph, so changing it takes effect after a restart.
-            if (!SpellbookRecognitionSettings.Enabled) return;
+            if (!SpellbookRecognitionSettings.Enabled)
+            {
+                ModEntry.LogSpellDiagnostic("CotW startup | Spellbook recognition disabled");
+                return;
+            }
+            var pass = new RecognitionPass();
             foreach (var id in KnownPickerGuids)
             {
                 try { cache.Load(BlueprintGuid.Parse(id)); } catch { }
             }
-            Reconcile(cache);
+            pass.PreloadMs = pass.Clock.ElapsedMilliseconds;
+            Reconcile(cache, pass);
+            pass.Report();
         }
 
-        // Late providers are handled on-demand when any selection is opened,
-        // without polling or forcing load of the whole TOC.
-        internal static void Reconcile(BlueprintsCache cache)
+        internal static void Reconcile(BlueprintsCache cache) => Reconcile(cache, new RecognitionPass());
+
+        private static void Reconcile(BlueprintsCache cache, RecognitionPass pass)
         {
             if (cache == null || Reconciling || !SpellbookRecognitionSettings.Enabled) return;
             Reconciling = true;
@@ -88,10 +131,14 @@ namespace CallOfTheWild.Wrath.Prototype
                 CleanupDragonDiscipleDuplicate(cache);
                 var f = new PsychicAssets(cache);
                 RefreshBooks(cache);
+                pass.BooksMs = pass.Clock.ElapsedMilliseconds - pass.PreloadMs;
                 if (CachedBooks.Length == 0) return;
+                // Resolving book properties can load more selections. Preserve the
+                // second snapshot so those pickers remain available on the first pass.
                 var snapshot = SublimeChord.Snapshot(cache);
+                pass.SnapshotMs = pass.Clock.ElapsedMilliseconds - pass.PreloadMs - pass.BooksMs;
                 foreach (var selection in snapshot.OfType<BlueprintFeatureSelection>())
-                    TryInjectSelection(cache, f, selection);
+                    TryInjectSelection(cache, f, selection, pass);
             }
             catch (Exception e) { ModEntry.LogSpellDiagnostic("Spellbook recognition skipped: " + e.Message); }
             finally { Reconciling = false; }
@@ -123,7 +170,7 @@ namespace CallOfTheWild.Wrath.Prototype
             }
         }
 
-        private static void TryInjectSelection(BlueprintsCache cache, PsychicAssets f, BlueprintFeatureSelection selection)
+        private static void TryInjectSelection(BlueprintsCache cache, PsychicAssets f, BlueprintFeatureSelection selection, RecognitionPass pass = null)
         {
             if (selection == null) return;
             var refs = (BlueprintFeatureReference[])Get(selection, "m_AllFeatures");
@@ -138,7 +185,12 @@ namespace CallOfTheWild.Wrath.Prototype
                     return;
             }
 
-            if (!IsPicker(cache, selection))
+            long start = pass == null ? 0 : Stopwatch.GetTimestamp();
+            if (pass != null) pass.Checked++;
+            bool picker;
+            try { picker = IsPicker(cache, selection, pass); }
+            finally { pass?.Observe(selection.AssetGuid, start, false); }
+            if (!picker)
             {
                 lock (PickerGate) CheckedNonPickers[selection.AssetGuid] = count;
                 return;
@@ -146,7 +198,9 @@ namespace CallOfTheWild.Wrath.Prototype
 
             try
             {
-                Inject(cache, f, selection, CachedBooks);
+                if (pass != null) { pass.Pickers++; start = Stopwatch.GetTimestamp(); }
+                try { Inject(cache, f, selection, CachedBooks, pass); }
+                finally { pass?.Observe(selection.AssetGuid, start, true); }
                 lock (PickerGate) InjectedBookVersion[selection.AssetGuid] = KnownBookCount;
             }
             catch (Exception e)
@@ -167,15 +221,15 @@ namespace CallOfTheWild.Wrath.Prototype
         // A picker is a feature selection whose candidates are ALL spellbook
         // variants. Mixed selections are left alone: they are something else
         // (talent pools, school choices) that happens to reference a book.
-        private static bool IsPicker(BlueprintsCache cache, BlueprintFeatureSelection selection)
+        private static bool IsPicker(BlueprintsCache cache, BlueprintFeatureSelection selection, RecognitionPass pass)
         {
             lock (PickerGate) if (KnownPickers.Contains(selection.AssetGuid)) return true;
-            bool result = CheckPicker(cache, selection);
+            bool result = CheckPicker(cache, selection, pass);
             if (result) lock (PickerGate) KnownPickers.Add(selection.AssetGuid);
             return result;
         }
 
-        private static bool CheckPicker(BlueprintsCache cache, BlueprintFeatureSelection selection)
+        private static bool CheckPicker(BlueprintsCache cache, BlueprintFeatureSelection selection, RecognitionPass pass)
         {
             var refs = (BlueprintFeatureReference[])Get(selection, "m_AllFeatures");
             if (refs == null || refs.Length == 0) return false;
@@ -184,7 +238,7 @@ namespace CallOfTheWild.Wrath.Prototype
             foreach (var reference in refs)
             {
                 if (reference == null) continue;
-                var bp = cache.Load(reference.Guid);
+                var bp = pass == null ? cache.Load(reference.Guid) : pass.Resolve(cache, reference.Guid);
                 if (bp == null) continue;
                 BlueprintSpellbook book;
                 if (bp is BlueprintFeatureReplaceSpellbook feature) book = feature.Spellbook;
@@ -203,11 +257,11 @@ namespace CallOfTheWild.Wrath.Prototype
         }
 
         private static void Inject(BlueprintsCache cache, PsychicAssets f,
-            BlueprintFeatureSelection selection, BlueprintSpellbook[] books)
+            BlueprintFeatureSelection selection, BlueprintSpellbook[] books, RecognitionPass pass)
         {
             var current = (BlueprintFeatureReference[])Get(selection, "m_AllFeatures")
                           ?? Array.Empty<BlueprintFeatureReference>();
-            var entries = current.Select(r => r == null ? null : cache.Load(r.Guid))
+            var entries = current.Select(r => r == null ? null : pass == null ? cache.Load(r.Guid) : pass.Resolve(cache, r.Guid))
                 .Where(b => b != null).ToArray();
 
             var featureTemplates = entries.OfType<BlueprintFeatureReplaceSpellbook>()
@@ -270,6 +324,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 AddGroup(books, false, existing, added, b => DirectFeatureVariant(cache, f, divineDirect, b));
 
             Append(selection, added);
+            if (pass != null) pass.Added += added.Count;
         }
 
         private static void AddGroup(BlueprintSpellbook[] books, bool arcane, HashSet<BlueprintGuid> existing,

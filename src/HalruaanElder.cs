@@ -650,6 +650,7 @@ namespace CallOfTheWild.Wrath.Prototype
                                 DecorationBorderNumber = conv.DecorationBorderNumber,
                                 DecorationColorNumber = conv.DecorationColorNumber,
                                 MetamagicData = conv.MetamagicData?.Clone(),
+                                OverrideSpellLevel = conv.SpellLevel,
                                 ConvertedFrom = __instance
                             };
                             MarkGreaterConverted(data);
@@ -663,6 +664,7 @@ namespace CallOfTheWild.Wrath.Prototype
                             DecorationBorderNumber = conv.DecorationBorderNumber,
                             DecorationColorNumber = conv.DecorationColorNumber,
                             MetamagicData = conv.MetamagicData?.Clone(),
+                            OverrideSpellLevel = conv.SpellLevel,
                             ConvertedFrom = __instance
                         };
                         MarkGreaterConverted(data);
@@ -689,6 +691,11 @@ namespace CallOfTheWild.Wrath.Prototype
             private static void Postfix(AbilityData __instance, BlueprintAbility otherSpell, ref bool __result)
             {
                 if (__result || __instance == null || otherSpell == null) return;
+                if (otherSpell == HalruaanCircleMagic.SacrificeDummyAbility && __instance.Spellbook != null && __instance.SpellLevel > 0)
+                {
+                    __result = HalruaanCircleMagic.FindEligibleLeadersFor(__instance.Caster?.Unit).Any();
+                    return;
+                }
                 var part = __instance.Caster?.Unit?.Get<UnitPartHalruaanSpellSpecialization>();
                 if (part == null || !part.IsGreater()) return;
                 var root = otherSpell.Parent ?? otherSpell;
@@ -881,7 +888,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 foreach (var candidate in candidates)
                 {
                     if (candidate == null || candidate.Blueprint == null) continue;
-                    if (candidate.SpellLevel <= targetSpellLevel && !candidate.Blueprint.HasVariants)
+                    if (candidate.SpellLevel <= targetSpellLevel)
                         result.Add(candidate);
                 }
             }

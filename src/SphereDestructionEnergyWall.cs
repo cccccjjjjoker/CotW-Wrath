@@ -84,7 +84,7 @@ namespace CallOfTheWild.Wrath.Prototype
         }
     }
 
-    [TypeId("b7a1c0024d9a4c1b8e21a00100000070")]
+    [TypeId("1e8a02344f184ffd90c1485c15d92f49")]
     public sealed class DestructionEnergyWallRunAction : AbilityAreaEffectRunAction
     {
         private static readonly FieldInfo CreatedField = AccessTools.Field(typeof(AreaEffectEntityData), "m_CreationTime");

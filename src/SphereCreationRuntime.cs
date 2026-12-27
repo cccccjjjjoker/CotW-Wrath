@@ -888,18 +888,21 @@ namespace CallOfTheWild.Wrath.Prototype
     [Serializable]
     public sealed class SphereAlterMaterialBuffData
     {
+        [JsonProperty] public string Slot = "MainHand";
         [JsonProperty] public string MaterialId = SphereCreation.MatWood;
+        [JsonProperty] public List<ItemEnchantment> Applied = new List<ItemEnchantment>();
+        [JsonProperty] public List<ItemEntity> OriginalItems = new List<ItemEntity>();
+        [JsonProperty] public List<BlueprintItemEnchantmentReference> Originals = new List<BlueprintItemEnchantmentReference>();
     }
 
     [TypeId("b7a1c0044d9a4c1b8e21a0040000000c")]
     public sealed class SphereAlterMaterialBuffComponent : UnitBuffComponentDelegate<SphereAlterMaterialBuffData>
     {
-        [JsonIgnore] private List<ItemEnchantment> appliedEnchantments = new List<ItemEnchantment>();
-        [JsonIgnore] private List<(ItemEntity Item, BlueprintItemEnchantment Blueprint)> removedEnchantments = new List<(ItemEntity, BlueprintItemEnchantment)>();
-
-        internal void Configure(string matId, bool halfVolume = false, bool allowMagical = true)
+        internal string Slot => Data.Slot;
+        internal void Configure(string matId, string slot, bool halfVolume = false, bool allowMagical = true)
         {
             RemoveAll();
+            Data.Slot = slot;
             Data.MaterialId = matId;
             if (Owner?.Body == null) return;
 
@@ -907,7 +910,7 @@ namespace CallOfTheWild.Wrath.Prototype
             var wearerSize = Owner.Descriptor?.State?.Size ?? Size.Medium;
             var weapEnch = SphereCreation.GetMaterialEnchantment(matId);
 
-            var armorSlot = Owner.Body.Armor?.MaybeArmor;
+            var armorSlot = slot == "Armor" ? Owner.Body.Armor?.MaybeArmor : null;
             if (armorSlot != null
                 && (allowMagical || !SphereCreation.IsItemMagical(armorSlot))
                 && SphereCreation.CanAlterObjectSize(casterDesc, matId, wearerSize, halfVolume))
@@ -916,7 +919,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 ReplaceMaterialEnchantment(armorSlot, ae);
             }
 
-            var shield = Owner.Body.SecondaryHand?.MaybeShield;
+            var shield = slot == "Shield" ? Owner.Body.SecondaryHand?.MaybeShield : null;
             if (shield != null)
             {
                 var shieldSize = SphereCreation.GetEquippedShieldSize(wearerSize, shield);
@@ -934,7 +937,9 @@ namespace CallOfTheWild.Wrath.Prototype
                 }
             }
 
-            var mainWeapon = Owner.Body.PrimaryHand?.MaybeWeapon;
+            var hand = slot == "OffHand" ? Owner.Body.SecondaryHand : slot == "MainHand" ? Owner.Body.PrimaryHand : null;
+            var mainWeapon = hand?.MaybeShield == null ? hand?.MaybeWeapon : null;
+            if (mainWeapon?.Blueprint == null || mainWeapon.Blueprint.IsNatural || mainWeapon.Blueprint.IsUnarmed) return;
             if (mainWeapon != null && (allowMagical || !SphereCreation.IsItemMagical(mainWeapon)))
             {
                 var weapSize = SphereCreation.GetEquippedWeaponSize(wearerSize, mainWeapon.Blueprint);
@@ -955,37 +960,33 @@ namespace CallOfTheWild.Wrath.Prototype
                 {
                     if (e?.Blueprint != null && SphereCreation.IsMaterialEnchantment(e.Blueprint))
                     {
-                        removedEnchantments.Add((item, e.Blueprint));
-                        try { item.RemoveEnchantment(e); } catch { }
+                        item.RemoveEnchantment(e);
+                        Data.OriginalItems.Add(item);
+                        Data.Originals.Add(PsychicAssets.Ref<BlueprintItemEnchantmentReference>(e.Blueprint));
                     }
                 }
             }
             if (newEnch != null)
             {
                 var added = item.AddEnchantment(newEnch, Context, null);
-                if (added != null) appliedEnchantments.Add(added);
+                if (added != null) Data.Applied.Add(added);
             }
         }
 
         private void RemoveAll()
         {
-            if (appliedEnchantments != null)
+            foreach (var e in Data.Applied.ToArray())
+                e?.Owner?.RemoveEnchantment(e);
+            Data.Applied.Clear();
+            for (int i = 0; i < Data.OriginalItems.Count && i < Data.Originals.Count; ++i)
             {
-                foreach (var e in appliedEnchantments)
-                {
-                    try { e?.Owner?.RemoveEnchantment(e); } catch { }
-                }
-                appliedEnchantments.Clear();
+                var item = Data.OriginalItems[i];
+                var bp = Data.Originals[i]?.Get();
+                if (item != null && bp != null && !item.Enchantments.Any(x => x.Blueprint == bp))
+                    item.AddEnchantment(bp, Context, null);
             }
-            if (removedEnchantments != null)
-            {
-                foreach (var (item, bp) in removedEnchantments)
-                {
-                    if (item == null || bp == null) continue;
-                    try { item.AddEnchantment(bp, Context, null); } catch { }
-                }
-                removedEnchantments.Clear();
-            }
+            Data.OriginalItems.Clear();
+            Data.Originals.Clear();
         }
 
         protected override void OnDeactivate() => RemoveAll();
@@ -1970,6 +1971,8 @@ namespace CallOfTheWild.Wrath.Prototype
                 return;
             int cl = Math.Max(1, SpheresRules.GetSphereCasterLevel(caster.Descriptor, SphereIds.Creation));
             var dmg = new DirectDamage(new DiceFormula(1, DiceType.D6), cl) { IgnoreReduction = true };
+            if (context.HasMetamagic(Metamagic.Empower) || recipe.HasMetamagic(Metamagic.Empower)) dmg.EmpowerBonus.Set(1.5f, Metamagic.Empower);
+            if (context.HasMetamagic(Metamagic.Maximize) || recipe.HasMetamagic(Metamagic.Maximize)) dmg.CalculationType.Set(DamageCalculationType.Maximized, Metamagic.Maximize);
             context.TriggerRule(new RuleDealDamage(caster, target, new DamageBundle(dmg)));
         }
 
@@ -1985,6 +1988,8 @@ namespace CallOfTheWild.Wrath.Prototype
                 return;
             int cl = Math.Max(1, SpheresRules.GetSphereCasterLevel(caster.Descriptor, SphereIds.Creation));
             var heal = new RuleHealDamage(caster, target, new DiceFormula(1, DiceType.D6), cl) { Reason = context };
+            if (context.HasMetamagic(Metamagic.Empower) || recipe.HasMetamagic(Metamagic.Empower)) heal.Empower.Set(true, Metamagic.Empower);
+            if (context.HasMetamagic(Metamagic.Maximize) || recipe.HasMetamagic(Metamagic.Maximize)) heal.CalculationType.Set(DamageCalculationType.Maximized, Metamagic.Maximize);
             context.TriggerRule(heal);
         }
 
@@ -2006,7 +2011,7 @@ namespace CallOfTheWild.Wrath.Prototype
 
             var duration = GetDuration(effCl, noConc, lengthened);
             var buff = target.AddBuff(SphereCreation.AlterMaterialBodyBuff, context, duration);
-            buff?.GetComponent<SphereAlterMaterialBodyBuffComponent>()?.Configure(matId, effCl, hasFlesh);
+            SphereRuntime.WithComponent<SphereAlterMaterialBodyBuffComponent>(buff, comp => comp.Configure(matId, effCl, hasFlesh));
 
             if (!noConc && !lengthened && buff != null)
             {
@@ -2031,8 +2036,15 @@ namespace CallOfTheWild.Wrath.Prototype
                 && caster.Descriptor.HasFact(SphereCreation.LengthenedCreationTalent);
             var duration = GetDuration(effCl, noConc: true, lengthened: lengthened);
             if (SphereCreation.AlterMaterialBuff == null) return;
+            string slot = recipe.GetSelection("MaterialSlot", "MainHand");
+            foreach (var old in target.Buffs.Enumerable.Where(x => x.Blueprint == SphereCreation.AlterMaterialBuff).ToArray())
+            {
+                bool sameSlot = false;
+                SphereRuntime.WithComponent<SphereAlterMaterialBuffComponent>(old, c => sameSlot = c.Slot == slot);
+                if (sameSlot) old.Remove();
+            }
             var buff = target.AddBuff(SphereCreation.AlterMaterialBuff, context, duration);
-            buff?.GetComponent<SphereAlterMaterialBuffComponent>()?.Configure(matId, halfVolume, allowMagical);
+            SphereRuntime.WithComponent<SphereAlterMaterialBuffComponent>(buff, comp => comp.Configure(matId, slot, halfVolume, allowMagical));
         }
 
         private static void ExecuteAlterForge(MechanicsContext context, UnitEntityData caster, UnitEntityData target, SphereAbilityRecipe recipe, bool halfVolume = false)
@@ -2144,7 +2156,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 if (targetSize == origSize) return;
                 var (strD, dexD, conD) = SphereCreation.CalculateSizeStatDelta(origSize, targetSize);
                 var buff = target.AddBuff(SphereCreation.AlterSizeBuff, context, duration);
-                buff?.GetComponent<SphereAlterSizeBuffComponent>()?.ConfigureCreature(origSize, targetSize, strD, dexD, conD);
+                SphereRuntime.WithComponent<SphereAlterSizeBuffComponent>(buff, comp => comp.ConfigureCreature(origSize, targetSize, strD, dexD, conD));
                 return;
             }
 
@@ -2226,7 +2238,7 @@ namespace CallOfTheWild.Wrath.Prototype
             }
 
             var gBuff = target.AddBuff(SphereCreation.AlterSizeBuff, context, duration);
-            gBuff?.GetComponent<SphereAlterSizeBuffComponent>()?.ConfigureGear(applyHeavy, disableArmor, disableShirt);
+            SphereRuntime.WithComponent<SphereAlterSizeBuffComponent>(gBuff, comp => comp.ConfigureGear(applyHeavy, disableArmor, disableShirt));
         }
 
         private static void ExecuteGas(MechanicsContext context, UnitEntityData caster, TargetWrapper target, SphereAbilityRecipe recipe)
@@ -2295,7 +2307,7 @@ namespace CallOfTheWild.Wrath.Prototype
             if (!save.IsPassed && SphereCreation.AcidSplashBuff != null)
             {
                 var buff = target.AddBuff(SphereCreation.AcidSplashBuff, context, duration);
-                buff?.GetComponent<SphereAcidSplashBuffComponent>()?.Configure(cl, dc);
+                SphereRuntime.WithComponent<SphereAcidSplashBuffComponent>(buff, comp => comp.Configure(cl, dc));
             }
 
             if (coverGround)
@@ -2532,12 +2544,10 @@ namespace CallOfTheWild.Wrath.Prototype
 
             var duration = GetDuration(effCl, noConc, lengthened);
             var buff = target.AddBuff(SphereCreation.TempEquipmentBuff, context, duration);
-            var buffComp = buff?.GetComponent<SphereTempEquipmentBuffComponent>();
-            if (buffComp != null)
+            SphereRuntime.WithComponent<SphereTempEquipmentBuffComponent>(buff, comp =>
             {
-                foreach (var it in createdItems)
-                    buffComp.RegisterItem(it);
-            }
+                foreach (var it in createdItems) comp.RegisterItem(it);
+            });
 
             if (!noConc && !lengthened && buff != null)
             {
@@ -2552,11 +2562,11 @@ namespace CallOfTheWild.Wrath.Prototype
         {
             var duration = GetDuration(effCl, noConc, lengthened);
             var buff = target.AddBuff(SphereCreation.TempAmmoBuff, context, duration);
-            buff?.GetComponent<SphereTempAmmoBuffComponent>()?.Configure(
+            SphereRuntime.WithComponent<SphereTempAmmoBuffComponent>(buff, comp => comp.Configure(
                 matId,
                 SphereCreation.GetAmmoChargeCount(caster.Descriptor, matId, larger),
                 acidic,
-                plasma);
+                plasma));
             if (!noConc && !lengthened && buff != null)
             {
                 SphereConcentrationManager.BeginConcentration(caster, context.SourceAbilityContext?.Ability, "创造：临时弹药", effCl * 10);
@@ -2576,7 +2586,8 @@ namespace CallOfTheWild.Wrath.Prototype
 
             bool vsTouch = (int)objSize >= (int)(target.State?.Size ?? Size.Medium);
             bool allowRangedFeats = !vsTouch && SphereCreation.HasPrecisionBombardment(caster.Descriptor);
-            bool isAttackAction = allowRangedFeats && count == 1;
+            bool isAttackAction = allowRangedFeats && count == 1 &&
+                context.SourceAbilityContext?.Ability?.ActionType == Kingmaker.UnitLogic.Commands.Base.UnitCommand.CommandType.Standard;
             var castStat = SpheresRules.GetCastingAbility(caster.Descriptor);
             float splashFeet = SphereCreation.GetSplashRadiusFeet(objSize);
             float splashMeters = splashFeet > 0f ? splashFeet.Feet().Meters : 0f;
@@ -2702,7 +2713,7 @@ namespace CallOfTheWild.Wrath.Prototype
             var bpWeapon = ResourcesLibrary.TryGetBlueprint<BlueprintItemWeapon>(BlueprintGuid.Parse(itemGuid));
             if (bpWeapon == null) return;
 
-            int count = SphereCreation.ResolveDropWeaponCount(caster.Descriptor, bpWeapon, matId, larger);
+            int count = SphereCreation.ResolveDropWeaponCount(caster.Descriptor, bpWeapon, matId, larger, recipe);
 
             // Use weapon's own damage dice, crit range/mult, and WeaponCategory for feats; height multiplier applies to base physical dice
             var castStat = SpheresRules.GetCastingAbility(caster.Descriptor);
@@ -2710,7 +2721,8 @@ namespace CallOfTheWild.Wrath.Prototype
             var matEnch = SphereCreation.GetMaterialEnchantment(matId);
 
             bool allowRangedFeats = SphereCreation.HasPrecisionBombardment(caster.Descriptor);
-            bool isAttackAction = allowRangedFeats && count == 1;
+            bool isAttackAction = allowRangedFeats && count == 1 &&
+                context.SourceAbilityContext?.Ability?.ActionType == Kingmaker.UnitLogic.Commands.Base.UnitCommand.CommandType.Standard;
 
             for (int i = 0; i < count; i++)
             {
@@ -2793,7 +2805,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 list.Add(new WorkbenchTemplateOption(SphereCreation.TemplateAlterRepair, "修复", "（强效变化，1 SP）仅对构装体生效，修复 1d6 + CL 生命值。", "改变"));
             }
             if (SphereCreation.HasChangeMaterial(unit))
-                list.Add(new WorkbenchTemplateOption(SphereCreation.TemplateAlterMaterial, "变更材质", "（1 SP）临时为目标的盔甲、盾牌与主手武器附加已解锁材质的附魔特性。", "改变"));
+                list.Add(new WorkbenchTemplateOption(SphereCreation.TemplateAlterMaterial, "变更材质", "（1 SP）选择主手武器、副手武器、盔甲或盾牌，临时改变该件装备的材质。", "改变"));
             if (SphereCreation.HasForge(unit))
                 list.Add(new WorkbenchTemplateOption(SphereCreation.TemplateAlterForge, "塑形", "（1 SP，无豁免）使敌人装备长刺造成 CL（最低 1）穿刺伤害；非飞行且足部有装备时移速减半（24h 或受治疗清除）。", "改变"));
             if (SphereCreation.HasAlteringBurst(unit))
@@ -2810,10 +2822,14 @@ namespace CallOfTheWild.Wrath.Prototype
             var groups = new List<WorkbenchChoiceGroup>();
 
             string tk = recipe?.TemplateKey;
-            bool burstFilterActive = recipe != null
-                && SphereCreation.SupportsAlterBurstMode(tk)
-                && SphereCreation.HasAlteringBurst(unit)
-                && recipe.HasFlag("AlterBurstMode");
+            if (tk == SphereCreation.TemplateAlterMaterial)
+                groups.Add(new WorkbenchChoiceGroup("MaterialSlot", "变更材质部位", false, "", new List<WorkbenchOptionItem>
+                {
+                    new WorkbenchOptionItem("MainHand", "主手武器", "仅改变主手武器。"),
+                    new WorkbenchOptionItem("OffHand", "副手武器", "仅改变副手武器，不包括盾牌。"),
+                    new WorkbenchOptionItem("Armor", "盔甲", "仅改变穿戴的盔甲。"),
+                    new WorkbenchOptionItem("Shield", "盾牌", "同时改变盾牌的防具和盾击部件。")
+                }));
 
             if (tk == SphereCreation.TemplateAlterForge)
             {
@@ -2827,8 +2843,6 @@ namespace CallOfTheWild.Wrath.Prototype
                         new WorkbenchOptionItem("ConDamage", "体质伤害（血肉塑造）", "仅对活体生物生效（敌人强韧豁免无效）：造成 2d6 点体质伤害。")
                     }));
                 }
-                if (burstFilterActive)
-                    groups.Add(CreateAlterBurstTargetFilterGroup());
                 return groups;
             }
 
@@ -2852,8 +2866,6 @@ namespace CallOfTheWild.Wrath.Prototype
                 || tk == SphereCreation.TemplateAlterDestroy || tk == SphereCreation.TemplateAlterRepair
                 || tk == SphereCreation.TemplateAlterBurst)
             {
-                if (burstFilterActive)
-                    groups.Add(CreateAlterBurstTargetFilterGroup());
                 return groups;
             }
 
@@ -2871,8 +2883,6 @@ namespace CallOfTheWild.Wrath.Prototype
                 if (SphereCreation.HasPotentAlteration(unit) || SphereCreation.HasFleshcraft(unit))
                     modeItems.Add(new WorkbenchOptionItem("Creature", "生物体型（强效变化/血肉塑造）", "直接调整符合条件的生物体型，并按每级经过的体型逐级叠加力量/敏捷/体质调整。"));
                 groups.Add(new WorkbenchChoiceGroup("SizeTargetMode", "作用对象", false, "", modeItems));
-                if (burstFilterActive)
-                    groups.Add(CreateAlterBurstTargetFilterGroup());
                 return groups;
             }
 
@@ -2932,10 +2942,11 @@ namespace CallOfTheWild.Wrath.Prototype
                     if (unitSmall > maxSmall) continue;
                     int cnt = Math.Max(1, maxSmall / unitSmall);
                     if (cnt <= 1) continue;
+                    if (recipe.HasFlag("SingleDrop")) cnt = 1;
                     sizeItems.Add(new WorkbenchOptionItem(
                         sz.ToString(),
                         $"{SphereCreation.SizeLabel(sz)} ×{cnt}",
-                        $"拆分为 {cnt} 个{SphereCreation.SizeLabel(sz)}物体依次投落，分别进行攻击检定（无数量上限）。"));
+                        cnt == 1 ? "只创造并投落一件该体型的造物。" : $"拆分为 {cnt} 个{SphereCreation.SizeLabel(sz)}物体依次投落，分别进行攻击检定（无数量上限）。"));
                 }
                 if (sizeItems.Count > 1)
                     groups.Add(new WorkbenchChoiceGroup("DropSize", "分离创造：单物体体型", false, "", sizeItems));
@@ -2968,7 +2979,7 @@ namespace CallOfTheWild.Wrath.Prototype
                     }
                     else
                     {
-                        int dropCount = SphereCreation.ResolveDropWeaponCount(unit, bp, mat, larger);
+                        int dropCount = SphereCreation.ResolveDropWeaponCount(unit, bp, mat, larger, recipe);
                         weapItems.Add(new WorkbenchOptionItem(
                             kv.Key.ToString(),
                             $"{wName}（{stats}）",
@@ -3031,27 +3042,18 @@ namespace CallOfTheWild.Wrath.Prototype
                 }
             }
 
-            if (burstFilterActive)
-                groups.Add(CreateAlterBurstTargetFilterGroup());
 
             return groups;
         }
 
-        private static WorkbenchChoiceGroup CreateAlterBurstTargetFilterGroup()
-        {
-            return new WorkbenchChoiceGroup("BurstTargetFilter", "改变爆发：生效对象", false, "", new List<WorkbenchOptionItem>
-            {
-                new WorkbenchOptionItem("Both", "不分敌友", "范围内所有单位均可受到影响。"),
-                new WorkbenchOptionItem("Ally", "仅盟友", "仅影响范围内的施法者及盟友。"),
-                new WorkbenchOptionItem("Enemy", "仅敌人", "仅影响范围内的敌人。")
-            });
-        }
 
         public IReadOnlyList<WorkbenchOptionItem> GetToggleOptions(UnitDescriptor unit, SphereAbilityRecipe recipe)
         {
             var list = new List<WorkbenchOptionItem>();
             string tk = recipe?.TemplateKey ?? SphereCreation.TemplateDropObject;
             bool isDrop = tk == SphereCreation.TemplateDropObject || tk == SphereCreation.TemplateDropWeapon;
+            if (tk == SphereCreation.TemplateDropObject || tk == SphereCreation.TemplateDropWeapon)
+                list.Add(new WorkbenchOptionItem("SingleDrop", "只创造一件", "仅投下一件所选造物或武器。满足精准轰炸的其他条件时，视为一次攻击动作。", 0));
             bool isAcidSplash = tk == SphereCreation.TemplateAcidSplash;
             bool isPlasmaCurrent = tk == SphereCreation.TemplatePlasmaCurrent;
             bool isAlter = tk == SphereCreation.TemplateAlterDestroy || tk == SphereCreation.TemplateAlterRepair
@@ -3080,7 +3082,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 }
                 else if (hasBurst && SphereCreation.SupportsAlterBurstMode(tk))
                 {
-                    list.Add(new WorkbenchOptionItem("AlterBurstMode", "改变爆发：群体范围", "将此改变效果改为自身周围 10 尺半径（有增距创造则可指定目标点为中心），影响范围内所有符合体型上限一半的单位及非魔法装备（可选仅盟友/仅敌人/不分敌友）。", 0));
+                    list.Add(new WorkbenchOptionItem("AlterBurstMode", "改变爆发", "以自身为中心，习得增距创造后可指定中心。基础半径 10 尺。", 0));
                     if (recipe != null && recipe.HasFlag("AlterBurstMode"))
                         list.Add(new WorkbenchOptionItem("BurstWide", "改变爆发：扩大至 20 尺与常规上限 (+1 SP)", "消耗 1 SP 将半径扩至 20 尺、恢复常规体型上限；若同时拥有「强效变化」，还能影响魔法装备。", 1));
                 }
@@ -3125,7 +3127,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 if (SphereCreation.AcidicCreationTalent != null && unit != null && unit.HasFact(SphereCreation.AcidicCreationTalent))
                     list.Add(new WorkbenchOptionItem("Acidic", "强酸创造 (+1 SP)", "命中额外造成 1d6 酸蚀伤害。", 1));
                 if (SphereCreation.PlasmaProductionTalent != null && unit != null && unit.HasFact(SphereCreation.PlasmaProductionTalent))
-                    list.Add(new WorkbenchOptionItem("Plasma", "等离子体制造 (+0 SP)", "命中额外造成 1d6 火焰伤害。", 0));
+                    list.Add(new WorkbenchOptionItem("Plasma", "等离子体制造 (+1 SP)", "命中额外造成 1d6 火焰伤害。", 1));
             }
 
             return list;

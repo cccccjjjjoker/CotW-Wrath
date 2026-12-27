@@ -1198,7 +1198,7 @@ namespace CallOfTheWild.Wrath.Prototype
             float fiveFeetMeters = 5.Feet().Meters;
             int halfDamage = Math.Max(0, warHulk.Stats.Strength.Bonus) / 2;
 
-            var candidates = new List<(UnitEntityData Unit, float ProjDist, float HitRadius)>();
+            var candidates = new List<(UnitEntityData Unit, float Impact)>();
             foreach (var other in Game.Instance.State.Units)
             {
                 if (other == null || other == warHulk || other == flyer || other.View == null) continue;
@@ -1214,10 +1214,14 @@ namespace CallOfTheWild.Wrath.Prototype
 
                 float perpSq = (rel - dir2d * projDist).sqrMagnitude;
                 if (perpSq <= hitRadius * hitRadius)
-                    candidates.Add((other, projDist, hitRadius));
+                {
+                    float along = (float)Math.Sqrt(Math.Max(0f, hitRadius * hitRadius - perpSq));
+                    float impact = Math.Max(0f, projDist - along);
+                    if (impact <= budgetMeters) candidates.Add((other, impact));
+                }
             }
 
-            candidates.Sort((a, b) => a.ProjDist.CompareTo(b.ProjDist));
+            candidates.Sort((a, b) => a.Impact.CompareTo(b.Impact));
 
             float actualPushMeters = budgetMeters;
             bool stopped = false;
@@ -1225,7 +1229,7 @@ namespace CallOfTheWild.Wrath.Prototype
 
             foreach (var c in candidates)
             {
-                float impactDist = Math.Max(0f, c.ProjDist - c.HitRadius);
+                float impactDist = c.Impact;
                 if (impactDist > budgetMeters)
                     break;
 

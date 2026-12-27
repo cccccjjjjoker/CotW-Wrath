@@ -406,7 +406,8 @@ namespace CallOfTheWild.Wrath.Prototype
                 if (Pages.TryGetValue(__instance, out _)) return;
 
                 var top = __instance.transform.Find("Background/Windows/ServiceWindowMenuPCView/Top");
-                var templateBtn = top?.Find("Spellbook") ?? top?.Find("Map");
+                var spellbook = top?.Find("Spellbook");
+                var templateBtn = spellbook ?? top?.Find("Map");
                 if (top == null || templateBtn == null) return;
 
                 // Clone top menu entity button for "魔域" AFTER VA2 clones oldbar -> newselectionbar,
@@ -417,11 +418,9 @@ namespace CallOfTheWild.Wrath.Prototype
                     cloneBtn.name = "Spheres";
                     cloneBtn.transform.localScale = Vector3.one;
 
-                    // Keep "Spheres" before VA2's "Map(Clone)" ("Visual") button so m_MenuEntities indices
-                    // match EntitiesCollection ([..., Spheres(51), Visual(50)] -> VA2's .Last() stays Visual).
                     var vaBtn = top.Find("Map(Clone)");
-                    if (vaBtn != null)
-                        cloneBtn.transform.SetSiblingIndex(vaBtn.GetSiblingIndex());
+                    cloneBtn.transform.SetSiblingIndex(SpheresUI.MenuInsertIndex(
+                        spellbook?.GetSiblingIndex() ?? -1, vaBtn?.GetSiblingIndex() ?? -1, top.childCount - 1));
 
                     var closeTr = top.Find("Close");
                     if (closeTr != null) closeTr.SetAsLastSibling();
@@ -435,11 +434,10 @@ namespace CallOfTheWild.Wrath.Prototype
                     var list = selector != null ? MenuEntitiesField?.GetValue(selector) as List<ServiceWindowsMenuEntityPCView> : null;
                     if (entityView != null && list != null && list.Count > 0 && !list.Contains(entityView))
                     {
-                        int vaIdx = list.FindIndex(e => e != null && e.name == "Map(Clone)");
-                        if (vaIdx >= 0)
-                            list.Insert(vaIdx, entityView);
-                        else
-                            list.Add(entityView);
+                        int index = SpheresUI.MenuInsertIndex(
+                            list.FindIndex(e => e != null && e.name == "Spellbook"),
+                            list.FindIndex(e => e != null && e.name == "Map(Clone)"), list.Count);
+                        list.Insert(index, entityView);
                     }
 
                     if (top is RectTransform topRt)
@@ -509,7 +507,10 @@ namespace CallOfTheWild.Wrath.Prototype
 
                 var entity = new ServiceWindowsMenuEntityVM(SpheresUI.SpheresWindowType);
                 AddDisposableMethod?.Invoke(__instance, new object[] { entity });
-                list.Add(entity);
+                int index = SpheresUI.MenuInsertIndex(
+                    list.FindIndex(e => e != null && e.ServiceWindowsType == ServiceWindowsType.Spellbook),
+                    list.FindIndex(e => e != null && (int)e.ServiceWindowsType == 50), list.Count);
+                list.Insert(index, entity);
 
                 var prop = Game.Instance?.SelectionCharacter?.SelectedUnit;
                 var unit = prop != null ? prop.Value.Value : null;

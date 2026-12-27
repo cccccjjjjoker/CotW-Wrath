@@ -67,6 +67,7 @@ namespace CallOfTheWild.Wrath.Prototype
         {
             switch (effectId)
             {
+                case OptNaturalDefense: return unit != null && NaturalEnhancementTalent != null && unit.HasFact(NaturalEnhancementTalent);
                 case OptEquipMain:
                 case OptEquipOff:
                 case OptEquipArmor:
@@ -153,6 +154,7 @@ namespace CallOfTheWild.Wrath.Prototype
             {
                 case OptEquipMain: return "强化装备：主手武器";
                 case OptEquipOff: return "强化装备：副手武器";
+                case OptNaturalDefense: return "强化装备：天生防御";
                 case OptEquipArmor: return "强化装备：盔甲";
                 case OptEquipShield: return "强化装备：盾牌";
                 case OptMoveFast: return "变速结附：加速";
@@ -238,6 +240,7 @@ namespace CallOfTheWild.Wrath.Prototype
             {
                 case OptEquipMain: return "主手武器";
                 case OptEquipOff: return "副手武器";
+                case OptNaturalDefense: return "天生防御";
                 case OptEquipArmor: return "盔甲";
                 case OptEquipShield: return "盾牌";
                 case OptMoveFast: return "加速";
@@ -341,6 +344,7 @@ namespace CallOfTheWild.Wrath.Prototype
             {
                 case OptEquipMain: return "主手武器获得 +1 + 1/5 CL（上限 +5；高等附魔 +1）增强加值";
                 case OptEquipOff: return "副手武器获得 +1 + 1/5 CL（上限 +5；高等附魔 +1）增强加值";
+                case OptNaturalDefense: return "天生防御获得 +1 增强加值，每 5 CL 再增加 1（上限 +5，高等附魔额外 +1）。";
                 case OptEquipArmor: return "盔甲获得 +1 + 1/5 CL（上限 +5；高等附魔 +1）增强加值";
                 case OptEquipShield: return "盾牌获得 +1 + 1/5 CL（上限 +5；高等附魔 +1）增强加值";
                 case OptMoveFast: return "移速 +10~+50 尺，灵巧与运动 +2~+10（增强加值）";
@@ -401,6 +405,7 @@ namespace CallOfTheWild.Wrath.Prototype
         {
             switch (effectId)
             {
+                case OptNaturalDefense:
                 case OptEquipArmor:
                 case OptEquipShield:
                     return iconArmor;
@@ -623,6 +628,7 @@ namespace CallOfTheWild.Wrath.Prototype
 
             EffectFxMap[OptEquipMain] = weaponFx;
             EffectFxMap[OptEquipOff] = weaponFx;
+            EffectFxMap[OptNaturalDefense] = armorFx;
             EffectFxMap[OptEquipArmor] = armorFx;
             EffectFxMap[OptEquipShield] = armorFx;
             EffectFxMap[OptMoveFast] = fastFx;
@@ -1192,7 +1198,7 @@ namespace CallOfTheWild.Wrath.Prototype
         };
 
         internal static bool IsEquipmentEffect(string effectId)
-            => effectId == OptEquipMain || effectId == OptEquipOff || effectId == OptEquipArmor || effectId == OptEquipShield;
+            => effectId == OptEquipMain || effectId == OptEquipOff || effectId == OptEquipArmor || effectId == OptEquipShield || effectId == OptNaturalDefense;
 
         internal static bool IsWeaponEffect(string effectId)
             => effectId == OptEquipMain || effectId == OptEquipOff || IsEnergyEffect(effectId)
@@ -1345,6 +1351,7 @@ namespace CallOfTheWild.Wrath.Prototype
             {
                 case OptEquipMain:
                 case OptEquipOff:
+                case OptNaturalDefense:
                 case OptEquipArmor:
                 case OptEquipShield:
                     return "Equip";
@@ -1499,12 +1506,16 @@ namespace CallOfTheWild.Wrath.Prototype
             recipe.TemplateKey = "Enhance";
 
             string e1 = recipe.GetSelection("Effect1", "");
+            if (recipe.HasFlag("NaturalArmor") && IsArmorEffect(e1) && HasEffectUnlocked(unit, OptNaturalDefense))
+                e1 = OptNaturalDefense;
             if (!string.IsNullOrEmpty(e1) && !HasEffectUnlocked(unit, e1))
                 e1 = "";
             recipe.SetSelection("Effect1", e1);
 
             bool hasDual = unit != null && DualTalent != null && unit.HasFact(DualTalent);
             string e2 = recipe.GetSelection("Effect2", "");
+            if (recipe.HasFlag("NaturalArmor") && IsArmorEffect(e2) && HasEffectUnlocked(unit, OptNaturalDefense))
+                recipe.SetSelection("Effect2", e2 = OptNaturalDefense);
             if (!hasDual || string.IsNullOrEmpty(e1) || string.IsNullOrEmpty(e2) || e2 == e1
                 || !HasEffectUnlocked(unit, e2) || !IsSameEffectGroup(e1, e2))
             {
@@ -1521,6 +1532,8 @@ namespace CallOfTheWild.Wrath.Prototype
                 recipe.SetFlag("MassEnemies", false);
             }
 
+            if (!recipe.HasFlag("Mass")) recipe.SetFlag("MassBoth", false);
+            else if (recipe.HasFlag("MassBoth")) recipe.SetFlag("MassEnemies", false);
             recipe.TemplateKey = recipe.HasFlag("Mass") ? "EnhanceMass" : "Enhance";
 
             bool hasDeep = unit != null && DeepTalent != null && unit.HasFact(DeepTalent);
@@ -1532,11 +1545,8 @@ namespace CallOfTheWild.Wrath.Prototype
 
             bool hasNatural = unit != null && NaturalEnhancementTalent != null && unit.HasFact(NaturalEnhancementTalent);
             bool hasWeapon = IsWeaponEffect(e1) || (!string.IsNullOrEmpty(e2) && IsWeaponEffect(e2));
-            bool hasArmor = IsArmorEffect(e1) || (!string.IsNullOrEmpty(e2) && IsArmorEffect(e2));
-            if (!hasNatural || !hasWeapon)
-                recipe.SetFlag("NaturalWeapon", false);
-            if (!hasNatural || !hasArmor)
-                recipe.SetFlag("NaturalArmor", false);
+            recipe.SetFlag("NaturalWeapon", hasNatural && hasWeapon);
+            recipe.SetFlag("NaturalArmor", false);
 
             bool hasRagged = e1 == OptRaggedEdges || e2 == OptRaggedEdges;
             if (!hasRagged)
@@ -1776,7 +1786,7 @@ namespace CallOfTheWild.Wrath.Prototype
 
                 bool hasReach = abilityData.HasMetamagic(Metamagic.Reach);
                 var radiusFeet = GetMassRadius(abilityData.Blueprint, hasReach, abilityData, abilityData.Caster);
-                string side = recipe.HasFlag("MassEnemies") ? "敌人" : "盟友（含自身）";
+                string side = recipe.HasFlag("MassBoth") ? "不分敌我" : recipe.HasFlag("MassEnemies") ? "敌人" : "盟友（含自身）";
                 TargetField.SetValue(__instance, $"自身为中心 {radiusFeet.Value} 尺内的所有{side}");
             }
         }
@@ -1818,7 +1828,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 if (caster?.Descriptor == null) return true;
 
                 var recipe = ResolveRecipe(caster.Descriptor, ownerBp);
-                bool targetEnemies = recipe != null && recipe.HasFlag("MassEnemies");
+                string side = SphereRuntime.Side(recipe, true);
                 bool hasReach = context.HasMetamagic(Metamagic.Reach);
                 var radiusFeet = GetMassRadius(ownerBp, hasReach, context.SourceAbilityContext?.Ability, caster.Descriptor);
 
@@ -1826,20 +1836,14 @@ namespace CallOfTheWild.Wrath.Prototype
                 var around = GameHelper.GetTargetsAround(center, radiusFeet, checkLOS: true, includeDead: false);
 
                 var selected = new List<TargetWrapper>();
-                if (!targetEnemies)
+                if (side != "Enemy")
                     selected.Add(new TargetWrapper(caster));
 
                 foreach (var u in around)
                 {
                     if (u == null || u == caster || u.Descriptor?.State?.IsDead != false) continue;
-                    if (targetEnemies)
-                    {
-                        if (!u.IsEnemy(caster)) continue;
-                    }
-                    else
-                    {
-                        if (!u.IsAlly(caster)) continue;
-                    }
+                    if (side == "Enemy" && !u.IsEnemy(caster)) continue;
+                    if (side != "Enemy" && side != "Both" && !u.IsAlly(caster)) continue;
                     selected.Add(new TargetWrapper(u));
                 }
 

@@ -73,6 +73,7 @@ namespace CallOfTheWild.Wrath.Prototype
         internal sealed class SacrificeTargetInfo
         {
             public string LeaderUnitId;
+            public string SessionId;
             public int SpellLevel;
         }
 
@@ -87,6 +88,16 @@ namespace CallOfTheWild.Wrath.Prototype
             return ability != null && SacrificeTargets.TryGetValue(ability, out info);
         }
 
+        [HarmonyPatch(typeof(AbilityData), nameof(AbilityData.Name), MethodType.Getter)]
+        private static class SacrificeLabel
+        {
+            static void Postfix(AbilityData __instance, ref string __result)
+            {
+                if (__instance.Blueprint != SacrificeDummyAbility || !TryGetSacrificeInfo(__instance, out var info)) return;
+                var leader = FindUnitById(info.LeaderUnitId);
+                if (leader != null) __result += "（" + leader.CharacterName + "）";
+            }
+        }
         private static void MarkInternal(BlueprintAbility ab)
         {
             if (ab != null) InternalAbilityGuids.Add(ab.AssetGuid);
@@ -367,7 +378,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 if (lp != null && lp.CircleActive && !string.IsNullOrEmpty(lp.CurrentSessionId))
                 {
                     var cp = caster.Get<UnitPartHalruaanCircle>();
-                    if (cp == null || cp.LastSacrificedSessionId != lp.CurrentSessionId)
+                    if ((cp == null || cp.LastSacrificedSessionId != lp.CurrentSessionId) && !lp.Contributors.Contains(caster.UniqueId))
                     {
                         seen.Add(caster.UniqueId);
                         yield return caster;
@@ -387,7 +398,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 if (lp == null || !lp.CircleActive || string.IsNullOrEmpty(lp.CurrentSessionId)) continue;
                 if (!lp.Members.Contains(caster.UniqueId)) continue;
                 var cp = caster.Get<UnitPartHalruaanCircle>();
-                if (cp != null && cp.LastSacrificedSessionId == lp.CurrentSessionId) continue;
+                if ((cp != null && cp.LastSacrificedSessionId == lp.CurrentSessionId) || lp.Contributors.Contains(caster.UniqueId)) continue;
                 seen.Add(unit.UniqueId);
                 yield return unit;
             }
@@ -441,9 +452,11 @@ namespace CallOfTheWild.Wrath.Prototype
                     SacrificeTargets.Add(conv, new SacrificeTargetInfo
                     {
                         LeaderUnitId = leader.UniqueId,
+                        SessionId = leader.Get<UnitPartHalruaanCircle>().CurrentSessionId,
                         SpellLevel = __instance.SpellLevel
                     });
-                    if (!list.Any(a => a != null && a.Blueprint == SacrificeDummyAbility && a.ConvertedFrom == __instance))
+                    if (!list.Any(a => a != null && a.Blueprint == SacrificeDummyAbility && a.ConvertedFrom == __instance
+                        && TryGetSacrificeInfo(a, out var old) && old.LeaderUnitId == leader.UniqueId))
                         list.Add(conv);
                 }
                 __result = list;
@@ -464,6 +477,7 @@ namespace CallOfTheWild.Wrath.Prototype
         [JsonProperty] public bool CircleActive;
         [JsonProperty] public string CurrentSessionId;
         [JsonProperty] public string LastSacrificedSessionId;
+        [JsonProperty] public HashSet<string> Contributors = new HashSet<string>();
         [JsonProperty] public int PoolAmount;
         [JsonProperty] public int PendingBonusCL;
         [JsonProperty] public Metamagic PendingMetamagic;
@@ -474,6 +488,7 @@ namespace CallOfTheWild.Wrath.Prototype
             CircleActive = false;
             CurrentSessionId = null;
             LastSacrificedSessionId = null;
+            Contributors.Clear();
             PoolAmount = 0;
             PendingBonusCL = 0;
             PendingMetamagic = 0;
@@ -680,6 +695,7 @@ namespace CallOfTheWild.Wrath.Prototype
             var part = caster.Ensure<UnitPartHalruaanCircle>();
             if (part.CircleActive) return;
             part.CircleActive = true;
+            part.Contributors.Clear();
             part.CurrentSessionId = Guid.NewGuid().ToString("N");
             UIUtility.SendWarning($"{caster.CharacterName} 开启了环法仪式，参与者可在战斗外献祭法术。");
         }
@@ -703,7 +719,10 @@ namespace CallOfTheWild.Wrath.Prototype
             if (leaderPart == null || !leaderPart.CircleActive || string.IsNullOrEmpty(leaderPart.CurrentSessionId)) return;
 
             var casterPart = caster.Ensure<UnitPartHalruaanCircle>();
-            if (casterPart.LastSacrificedSessionId == leaderPart.CurrentSessionId) return;
+            if (caster.IsInCombat || info.SessionId != leaderPart.CurrentSessionId ||
+                (leader != caster && !leaderPart.Members.Contains(caster.UniqueId)) ||
+                casterPart.LastSacrificedSessionId == leaderPart.CurrentSessionId ||
+                !leaderPart.Contributors.Add(caster.UniqueId)) return;
 
             int gained = Math.Max(1, info.SpellLevel);
             casterPart.LastSacrificedSessionId = leaderPart.CurrentSessionId;

@@ -547,19 +547,11 @@ namespace CallOfTheWild.Wrath.Prototype
             provider.NormalizeRecipe(unit.Descriptor, normalized);
             string templateKey = string.IsNullOrEmpty(normalized.TemplateKey) ? "Ray" : normalized.TemplateKey;
             int maxSlots = provider.GetCustomSlotCount(templateKey);
-            int freeSlot = -1;
-            for (int i = 0; i < maxSlots; i++)
+            int freeSlot = SphereWorkbenchLogic.FindSlot(maxSlots, part.RegisteredSpells.Where(r =>
             {
-                if (!part.RegisteredSpells.Any(r =>
-                {
-                    var er = r.GetEffectiveRecipe();
-                    return er.SphereId == provider.SphereId && er.TemplateKey == templateKey && r.SlotIndex == i;
-                }))
-                {
-                    freeSlot = i;
-                    break;
-                }
-            }
+                var er = r.GetEffectiveRecipe();
+                return er.SphereId == provider.SphereId && er.TemplateKey == templateKey;
+            }).Select(r => r.SlotIndex), -1);
             if (freeSlot < 0) return false;
 
             var bp = provider.GetCustomSlotBlueprint(templateKey, freeSlot);
@@ -583,6 +575,11 @@ namespace CallOfTheWild.Wrath.Prototype
             part.RegisteredSpells.Add(entry);
             sb.RemoveSpell(bp);
             var addedData = sb.AddKnown(circle, bp, true);
+            if (addedData == null && !sb.IsKnown(bp))
+            {
+                part.RegisteredSpells.Remove(entry);
+                return false;
+            }
             if (addedData != null)
                 ApplyRecipeMetamagic(addedData, normalized);
             EventBus.RaiseEvent<ISpellBookCustomSpell>(h => h.AddSpellHandler(addedData ?? new AbilityData(bp, sb, circle)));
@@ -635,6 +632,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 if (sb == null) return false;
 
                 int oldCircle = existing.Circle;
+                var before = existing.Clone();
                 existing.Circle = circle;
                 existing.CustomName = string.IsNullOrWhiteSpace(customName) ? provider.DisplayName : customName.Trim();
                 existing.Recipe = normalized;
@@ -645,6 +643,18 @@ namespace CallOfTheWild.Wrath.Prototype
                 {
                     sb.RemoveSpell(bp);
                     var addedData = sb.AddKnown(circle, bp, true);
+                    if (addedData == null && !sb.IsKnown(bp))
+                    {
+                        existing.Circle = oldCircle;
+                        existing.CustomName = before.CustomName;
+                        existing.Recipe = before.Recipe;
+                        existing.TemplateKey = before.TemplateKey;
+                        existing.ShapeId = before.ShapeId;
+                        var restored = sb.AddKnown(oldCircle, bp, true);
+                        if (restored != null) ApplyRecipeMetamagic(restored, oldRecipe);
+                        NotifySpellbookAndActionBar(unit.Descriptor);
+                        return false;
+                    }
                     if (addedData != null)
                         ApplyRecipeMetamagic(addedData, normalized);
                     EventBus.RaiseEvent<ISpellBookCustomSpell>(h => h.RemoveSpellHandler(new AbilityData(bp, sb, oldCircle)));
@@ -660,15 +670,11 @@ namespace CallOfTheWild.Wrath.Prototype
                 return true;
             }
 
-            // Template changed: allocate new slot first, then remove old slot
-            var snapshot = existing.Clone();
-            UnregisterCustomSpellFromBook(unit, existing);
+            // A change of template needs a different blueprint. Reserve it before
+            // removing the source: a failed registration must not lose its slot.
             if (!RegisterCustomSpellToBook(unit, circle, customName, provider, normalized))
-            {
-                // Rollback if no free slot for the new template
-                RegisterCustomSpellToBook(unit, snapshot.Circle, snapshot.CustomName, provider, snapshot.GetEffectiveRecipe());
                 return false;
-            }
+            UnregisterCustomSpellFromBook(unit, existing);
             return true;
         }
 

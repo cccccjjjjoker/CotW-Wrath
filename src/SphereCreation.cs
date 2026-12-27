@@ -410,9 +410,9 @@ namespace CallOfTheWild.Wrath.Prototype
             if (iconAmmo != null) Set(AcidSplashBuff, "m_Icon", iconAmmo);
 
             AlterMaterialBuff = f.Buff("CreationAlterMaterialBuff", "改变：变更材质",
-                "目标的盔甲、盾牌与武器被临时赋予创造魔域指定的材质特性；持续时间结束时自动恢复原状。",
+                "选定的一件装备暂时获得指定材质的特性，持续时间结束时恢复原状。",
                 new SphereAlterMaterialBuffComponent { name = "CreationAlterMaterialBuffComp" });
-            AlterMaterialBuff.Stacking = StackingType.Replace;
+            AlterMaterialBuff.Stacking = StackingType.Stack;
             if (iconEquip != null) Set(AlterMaterialBuff, "m_Icon", iconEquip);
 
             AlterForgeBuff = f.Buff("CreationAlterForgeBuff", "改变：足部尖刺",
@@ -590,7 +590,8 @@ namespace CallOfTheWild.Wrath.Prototype
 
             // Acid pool area effect blueprints (5, 10 ft)
             AcidPoolAreas.Clear();
-            var acidVisual = new Kingmaker.ResourceLinks.PrefabLink { AssetId = AcidFogVisualAssetId };
+            // Grease's circular ground visual only. No grease mechanics or edits to the original prefab.
+            var acidVisual = new Kingmaker.ResourceLinks.PrefabLink { AssetId = "34fee07c0fdeec54385f66d59343ae9c" };
             foreach (var r in AcidPoolRadiusTiers)
             {
                 var run = new Kingmaker.UnitLogic.Abilities.Components.AreaEffects.AbilityAreaEffectRunAction
@@ -733,7 +734,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 "• 联动「气体生成」：解锁强酸气体。",
                 reqBase, iconAmmo);
             PlasmaProductionTalent = MakeTalent(f, "CreationTalentPlasma", "等离子体制造（材质）",
-                "• 火焰附着：可使创造的物体、弹药或坠落造物附着火焰，命中额外造成 1d6 点火焰伤害（不参与材质与高度倍率）。\n" +
+                "• 火焰附着：额外消耗 1 点魔力，使创造的物体、弹药或坠落造物附着火焰，命中额外造成 1d6 点火焰伤害（不参与材质与高度倍率）。\n" +
                 "• 电流（1 SP）：解锁「创造：电流」目标技（非魔法电流，不受法术抗力影响）。对创造射程内一名敌人进行远程接触攻击，造成 1d6/2CL（最低 1d6）电击伤害；勾选「扩大创造（+1 SP）」提升至 1d6/CL。与链式轰击相同，命中并造成伤害后会连锁跳跃至 5 尺内的另一名敌人（固定间距 5 尺），每次传递伤害减少 1d6（降至 0、未命中或无目标时中断）。",
                 reqBase, iconElec ?? iconDropObject);
             GaseousGenerationTalent = MakeTalent(f, "CreationTalentGaseous", "气体生成（材质）",
@@ -748,7 +749,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 "配合「放大/缩小」时，允许直接对符合条件的生物施放，使其体型变化并逐级叠加属性调整。",
                 reqBase, iconBase);
             ChangeMaterialTalent = MakeTalent(f, "CreationTalentChangeMaterial", "变更材质（改变）",
-                "解锁「改变：变更材质」，在体型上限内为目标当前穿戴的盔甲、盾牌与主手武器临时替换已解锁材质（变更后每件物品仅保留一种材质附魔；持续 1 分钟/CL，延长创造为 1 小时/CL）。",
+                "解锁「改变：变更材质」，在体型上限内为目标当前穿戴的主手武器、副手武器、盔甲或盾牌中的一件临时替换已解锁材质（变更后每件物品仅保留一种材质附魔；持续 1 分钟/CL，延长创造为 1 小时/CL）。",
                 reqBase, iconEquip);
             ForgeTalent = MakeTalent(f, "CreationTalentForge", "塑形（改变）",
                 "解锁「改变：塑形」（1 SP，无豁免）：使敌人身上装备长出尖刺，造成等于施法者等级（最低 1）的穿刺伤害；若其不具备飞行能力且足部有装备，移动速度减半持续 24 小时，或直至接受至少 1 点治疗。",
@@ -758,7 +759,7 @@ namespace CallOfTheWild.Wrath.Prototype
             AlteringBurstTalent = f.Feature("CreationTalentAlteringBurst", "改变爆发（改变）",
                 "需「塑形」。解锁「改变：改变爆发」：\n" +
                 "• 地面尖刺：1 SP，使 10 尺半径（+1 SP 扩至 20 尺）地面长出尖刺形成困难地形；范围内敌人每轮进行反射豁免（魔域 DC），失败受 CL（最低 1）穿刺伤害，成功免伤；不具备飞行能力的敌人受伤后移动速度减半持续 24 小时，或直至接受至少 1 点治疗。\n" +
-                "• 群体改变模式：在工作台中为其他改变能力勾选「改变爆发：群体范围」，将其改为自身周围 10 尺半径的群体效果（可选仅盟友/仅敌人/不分敌友；体型上限减半，非魔法装备可受影响）。\n" +
+                "• 群体改变模式：在工作台中为其他改变能力选择「改变爆发」的生效阵营，将其改为自身周围 10 尺半径的群体效果（可选仅盟友/仅敌人/不分敌友；体型上限减半，非魔法装备可受影响）。\n" +
                 "• 强化范围（+1 SP）：半径扩至 20 尺并恢复常规体型上限；若同时拥有「强效变化」，还可影响魔法装备。\n" +
                 "• 联动「增距创造」：群体改变可改为以射程内目标点为中心；联动「放大/缩小」：可同时作用于护甲与衣物。",
                 CopyData(reqBase), reqForge);
@@ -855,7 +856,7 @@ namespace CallOfTheWild.Wrath.Prototype
             }).ToArray();
 
             VariantAlterMaterial = MakeCreateVariant(f, "AlterVariantMaterial", "改变：变更材质",
-                "以标准动作消耗 1 点魔力点，在体型上限内临时将目标盔甲、盾牌与主手武器替换为已解锁材质（每件物品仅保留一种材质附魔；需「变更材质」天赋）。",
+                "以标准动作消耗 1 点魔力点，在体型上限内临时将目标主手武器、副手武器、盔甲或盾牌中的一件替换为已解锁材质（每件物品仅保留一种材质附魔；需「变更材质」天赋）。",
                 iconEquip, TemplateAlterMaterial, isCustomSlot: false, slotIndex: -1);
             VariantAlterMaterial.ComponentsArray = VariantAlterMaterial.ComponentsArray.Concat(new BlueprintComponent[]
             {
@@ -1022,6 +1023,20 @@ namespace CallOfTheWild.Wrath.Prototype
                 resLogic,
                 Run(new ContextActionSphereCreate { name = token + "Action", FallbackTemplateKey = templateKey }));
 
+            if (templateKey == TemplateAcidSplash)
+            {
+                var projectile = CopyData(f.Native<BlueprintAbility>(ArrowIconId).GetComponent<AbilityDeliverProjectile>());
+                projectile.name = token + "AcidArrow";
+                projectile.NeedAttackRoll = false; // Splash uses Reflex, not a second attack roll.
+                ab.ComponentsArray = ab.ComponentsArray.Concat(new BlueprintComponent[] { projectile }).ToArray();
+            }
+            if (isPointArea || (isAlterFlexible && isCustomSlot))
+            {
+                var radius = new AbilityAoERadius { name = token + "AreaPreview" };
+                Set(radius, "m_Radius", new Kingmaker.Utility.Feet(isPointArea ? 10 : 0));
+                SetEnum(radius, "m_TargetType", "Any");
+                ab.ComponentsArray = ab.ComponentsArray.Concat(new BlueprintComponent[] { radius }).ToArray();
+            }
             ab.CanTargetSelf = isAlterFlexible || !isOffensive || isPointArea;
             ab.CanTargetFriends = isAlterFlexible || !isOffensive || isPointArea;
             ab.CanTargetEnemies = isAlterFlexible || isOffensive || isPointArea;
@@ -1085,7 +1100,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 "额外消耗 1 SP 为造物/弹药涂酸（+1d6 酸蚀）；解锁「创造：泼酸」（2 SP，目标反射无效否则 1d6+1d6/2CL 每轮，每轮自动反射清除；+1 SP 兼覆脚下 5/10 尺酸池）；联动气体生成解锁强酸气体。",
                 () => AcidicCreationTalent, HasBase);
             Add("CreationTalentPlasma", "等离子体制造（材质）",
-                "可使造物/弹药附着火焰（+1d6 火焰）；并解锁「创造：电流」（1 SP，非魔法电流远程接触 1d6/2CL，扩大创造 +1 SP 为 1d6/CL，连锁 5 尺内其他敌人且每次传递 -1d6）。",
+                "额外消耗 1 点魔力可使造物/弹药附着火焰（+1d6 火焰）；并解锁「创造：电流」（1 SP，非魔法电流远程接触 1d6/2CL，扩大创造 +1 SP 为 1d6/CL，连锁 5 尺内其他敌人且每次传递 -1d6）。",
                 () => PlasmaProductionTalent, HasBase);
             Add("CreationTalentGaseous", "气体生成（材质）",
                 "解锁「创造：气体」：线性半径（CL1/5/9/13 对应 5/10/15/20 尺，扩大创造 +5 尺），支持烟雾、强酸气体、吸入式毒气（反胃）与易燃气体（受火引爆，(半径/5)×3d6 火焰），浓缩 +1 SP。",
@@ -1094,7 +1109,7 @@ namespace CallOfTheWild.Wrath.Prototype
                 "解锁「改变：摧毁/修复」（1 SP，仅对构装体生效，1d6+CL）；并允许「放大/缩小」直接作用于生物体型。",
                 () => PotentAlterationTalent, HasBase);
             Add("CreationTalentChangeMaterial", "变更材质（改变）",
-                "解锁「改变：变更材质」，在体型上限内将目标穿戴的盔甲、盾牌与主手武器临时替换为已解锁材质（仅保留一种材质附魔）。",
+                "解锁「改变：变更材质」，在体型上限内将目标穿戴的主手武器、副手武器、盔甲或盾牌中的一件临时替换为已解锁材质（仅保留一种材质附魔）。",
                 () => ChangeMaterialTalent, HasBase);
             Add("CreationTalentForge", "塑形（改变）",
                 "解锁「改变：塑形」（1 SP，无豁免）：造成 CL（最低 1）穿刺伤害；非飞行且足部有装备时移速减半持续 24h 或至接受治疗。",
