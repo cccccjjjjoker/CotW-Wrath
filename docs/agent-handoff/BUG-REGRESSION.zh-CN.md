@@ -37,7 +37,7 @@
 
 ### B04 · 术士血脉的主属性、资源和等级〔反馈、源码〕
 
-[资源与能力参数](https://github.com/sxl1216/CotW-Wrath/blob/d557e231e43be54a434f95fc1b6a870aee7e4c38/src/Incanter.cs#L1198-L1234) 有只在源流属性高于魅力时才替换的分支。[成长计算](https://github.com/sxl1216/CotW-Wrath/blob/d557e231e43be54a434f95fc1b6a870aee7e4c38/src/Incanter.cs#L1236-L1295) 还需核对普通职业等级和 `SummClassLevelWithArchetype` 两条路径。已获得能力不代表数值已按源流成长。
+[资源与能力参数](https://github.com/sxl1216/CotW-Wrath/blob/d557e231e43be54a434f95fc1b6a870aee7e4c38/src/Incanter.cs#L1198-L1234) 有只在源流属性高于魅力时才替换的分支。[成长计算](https://github.com/sxl1216/CotW-Wrath/blob/d557e231e43be54a434f95fc1b6a870aee7e4c38/src/Incanter.cs#L1236-L1286) 还需核对普通职业等级和 `SummClassLevelWithArchetype` 两条路径。已获得能力不代表数值已按源流成长。
 
 - [ ] 固定职业等级，分别测智力高于魅力、感知低于魅力、魅力源流。对照次数上限、实际剩余、DC 和效果数值。源流主属性较低时也应替代魅力。用普通术士作为负对照。
 - [ ] 比较纯咒术使和咒术使兼术士。血承能力先按适用规则合并等级，再执行原有取整、门槛和上限。龙息重点测跨过成长门槛前后。
@@ -81,12 +81,14 @@
 
 ### B10 · 进阶职业与跨存档状态〔高优先级风险〕
 
+每行可单独接手。若当前版本包含这些职业，建议与 B03～B07 同优先级处理。
+
 | 独立任务 | 最小复现与预期 |
 |---|---|
-| [红袍法师](https://github.com/sxl1216/CotW-Wrath/blob/d557e231e43be54a434f95fc1b6a870aee7e4c38/src/RedWizard.cs#L741-L813) | 新增禁学派后存读档。卷轴抄录和升级学习仍应受限，移除来源时不误删其他限制。 |
-| [哈鲁阿长老](https://github.com/sxl1216/CotW-Wrath/blob/d557e231e43be54a434f95fc1b6a870aee7e4c38/src/HalruaanElder.cs#L625-L700) | 牺牲高环位转换低环专精法术。DC 按实际施放法术环位计算，含子选项的转换入口可用。 |
-| [环法仪式](https://github.com/sxl1216/CotW-Wrath/blob/d557e231e43be54a434f95fc1b6a870aee7e4c38/src/HalruaanCircleMagic.cs#L689-L747) | 两位领袖同时开环，同一参与者按甲、乙、甲献祭。同一场甲仪式不得重复扣位或获益，另测过期选择和新仪式。 |
-| [双源织法者](https://github.com/sxl1216/CotW-Wrath/blob/d557e231e43be54a434f95fc1b6a870aee7e4c38/src/Twinweave.cs) | 魔网回响免费施法后同轮再次抵消，不应重复激活。核对窗口内最高环位、反制和两项 24 小时限制能否跨读档保持。 |
+| B10a [红袍法师](https://github.com/sxl1216/CotW-Wrath/blob/d557e231e43be54a434f95fc1b6a870aee7e4c38/src/RedWizard.cs#L741-L813) | 新增禁学派后存读档。卷轴抄录和升级学习仍应受限，移除来源时不误删其他限制。 |
+| B10b [哈鲁阿长老](https://github.com/sxl1216/CotW-Wrath/blob/d557e231e43be54a434f95fc1b6a870aee7e4c38/src/HalruaanElder.cs#L625-L700) | 牺牲高环位转换低环专精法术。DC 按实际施放法术环位计算，含子选项的转换入口可用。 |
+| B10c [环法仪式](https://github.com/sxl1216/CotW-Wrath/blob/d557e231e43be54a434f95fc1b6a870aee7e4c38/src/HalruaanCircleMagic.cs#L689-L747) | 两位领袖同时开环，同一参与者按甲、乙、甲献祭。同一场甲仪式不得重复扣位或获益，另测过期选择和新仪式。 |
+| B10d [双源织法者](https://github.com/sxl1216/CotW-Wrath/blob/d557e231e43be54a434f95fc1b6a870aee7e4c38/src/Twinweave.cs) | 魔网回响免费施法后同轮再次抵消，不应重复激活。核对窗口内最高环位、反制和两项 24 小时限制能否跨读档保持。 |
 
 ### B11 · 战争巨人碰撞〔风险〕
 
